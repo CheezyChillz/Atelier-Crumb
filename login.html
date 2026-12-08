@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in | Atelier Crumb</title>
+  <link rel="stylesheet" href="assets/css/auth.css">
+  <script src="assets/js/auth.js" defer></script>
+</head>
+<body data-page="login">
+
+  <!-- TODO: replace this block with Template/header.txt -->
+  <header class="site-header">
+    <a class="brand" href="index.html">Atelier Crumb</a>
+    <nav id="mainNav" aria-label="Main">
+      <a href="index.html">Menu</a>
+      <a href="cart.html">Cart</a>
+    </nav>
+  </header>
+
+  <main class="narrow">
+    <h1>Log in</h1>
+    <p class="lead">Members, staff and the administrator all log in here.</p>
+
+    <form id="loginForm" novalidate>
+      <div id="formAlert" role="alert" class="form-alert"></div>
+
+      <div class="field">
+        <label for="email">Email address</label>
+        <input type="email" id="email" name="email" autocomplete="email" placeholder="name@email.com">
+        <p class="error" id="email-error"></p>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="input-wrap">
+          <input type="password" id="password" name="password" autocomplete="current-password">
+          <button type="button" class="toggle-pw" data-target="password" aria-label="Show password" aria-pressed="false">Show</button>
+        </div>
+        <p class="error" id="password-error"></p>
+      </div>
+
+      <button type="submit" class="btn block">Log in</button>
+    </form>
+
+    <p class="alt-link"><a href="forgot_password.html">Forgot your password?</a></p>
+    <p class="alt-link">New here? <a id="registerLink" href="register.html">Create an account</a></p>
+  </main>
+
+  <!-- TODO: replace this block with Template/footer.txt -->
+  <footer class="site-footer">&copy; 2026 Atelier Crumb</footer>
+</body>
+</html>

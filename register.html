@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create your account | Atelier Crumb</title>
+  <link rel="stylesheet" href="assets/css/auth.css">
+  <script src="assets/js/auth.js" defer></script>
+</head>
+<body data-page="register">
+
+  <!-- TODO: replace this block with Template/header.txt -->
+  <header class="site-header">
+    <a class="brand" href="index.html">Atelier Crumb</a>
+    <nav id="mainNav" aria-label="Main">
+      <a href="index.html">Menu</a>
+      <a href="cart.html">Cart</a>
+    </nav>
+  </header>
+
+  <main class="narrow">
+    <h1>Create your account</h1>
+    <p class="lead">Your cart is kept after you register.</p>
+
+    <form id="registerForm" novalidate>
+      <div id="formAlert" role="alert" class="form-alert"></div>
+
+      <div class="field">
+        <label for="name">Full name</label>
+        <input type="text" id="name" name="name" autocomplete="name" placeholder="Full name">
+        <p class="error" id="name-error"></p>
+      </div>
+
+      <div class="field">
+        <label for="email">Email address</label>
+        <input type="email" id="email" name="email" autocomplete="email" placeholder="name@email.com">
+        <p class="error" id="email-error"></p>
+      </div>
+
+      <div class="field">
+        <label for="phone">Phone number</label>
+        <input type="tel" id="phone" name="phone" autocomplete="tel" inputmode="tel" placeholder="019-1234567">
+        <p class="error" id="phone-error"></p>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="input-wrap">
+          <input type="password" id="password" name="password" autocomplete="new-password">
+          <button type="button" class="toggle-pw" data-target="password" aria-label="Show password" aria-pressed="false">Show</button>
+        </div>
+        <p class="error" id="password-error"></p>
+      </div>
+
+      <ul class="rules" id="pwRules" aria-label="Password rules"></ul>
+
+      <div class="field">
+        <label for="confirm">Confirm password</label>
+        <div class="input-wrap">
+          <input type="password" id="confirm" name="confirm" autocomplete="new-password">
+          <button type="button" class="toggle-pw" data-target="confirm" data-label="confirm password" aria-label="Show confirm password" aria-pressed="false">Show</button>
+        </div>
+        <p class="error" id="confirm-error"></p>
+      </div>
+
+      <button type="submit" class="btn block">Register</button>
+    </form>
+
+    <p class="alt-link">Already have an account? <a id="loginLink" href="login.html">Log in</a></p>
+  </main>
+
+  <!-- TODO: replace this block with Template/footer.txt -->
+  <footer class="site-footer">&copy; 2026 Atelier Crumb</footer>
+</body>
+</html>
