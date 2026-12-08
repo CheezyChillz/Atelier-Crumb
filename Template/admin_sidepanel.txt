@@ -1,0 +1,24 @@
+<div class="admin-wrapper d-flex min-vh-100">
+  <aside class="admin-sidebar p-3 d-flex flex-column justify-content-between">
+    <div>
+      <div class="mb-4">
+        <a href="index.html" class="brand-logo text-decoration-none d-block">Crumb &amp; Co.</a>
+        <span class="small text-muted">Bakery Admin</span>
+      </div>
+
+      <nav class="nav flex-column gap-1">
+        <a class="nav-link admin-nav-link" href="admin_dashboard.html">Dashboard</a>
+        <a class="nav-link admin-nav-link" href="admin_manage.html">Manage Menu &amp; Orders</a>
+        <a class="nav-link admin-nav-link" href="index.html">View Storefront</a>
+      </nav>
+    </div>
+
+    <div class="pt-3 border-top">
+      <a href="login.html" class="btn btn-outline-brand w-100 btn-sm">Sign Out</a>
+    </div>
+  </aside>
+
+  <main class="flex-grow-1 p-4">
+    <!-- Admin page content goes here -->
+  </main>
+</div>
