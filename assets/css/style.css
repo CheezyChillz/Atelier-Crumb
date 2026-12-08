@@ -227,3 +227,77 @@ h1, h2, h3, .brand-font {
   .admin-wrapper { flex-direction: column; }
   .admin-sidebar { width: 100%; }
 }
+
+/* Shared Navbar & Search */
+.site-navbar {
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  box-shadow: var(--shadow-card);
+}
+
+.brand-logo {
+  font-family: var(--font-heading);
+  color: var(--color-primary);
+  font-weight: 700;
+  font-size: 1.35rem;
+  text-decoration: none;
+}
+
+.brand-logo:hover {
+  color: var(--color-primary-hover);
+}
+
+.nav-search-form {
+  max-width: 380px;
+  width: 100%;
+}
+
+.nav-search-input {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  padding: 0.45rem 1rem;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+}
+
+.nav-search-input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  background-color: var(--color-surface);
+  box-shadow: 0 0 0 3px rgba(139, 69, 19, 0.15);
+}
+
+.bg-brand-accent {
+  background-color: var(--color-secondary) !important;
+  color: #FFFFFF !important;
+}
+
+/* Shared Footer */
+.site-footer {
+  background-color: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  padding: var(--space-md) 0;
+  color: var(--color-text);
+}
+
+.footer-brand {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.footer-link {
+  color: var(--color-primary);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.footer-link:hover {
+  color: var(--color-primary-hover);
+  text-decoration: underline;
+}
+
+/* Admin Sidebar Contrast Helper */
+.admin-sidebar .text-muted {
+  color: #C7BEB5 !important;
+}

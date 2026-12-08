@@ -8,14 +8,15 @@
 
     <div class="collapse navbar-collapse" id="mainNav">
       <form class="d-flex mx-auto my-2 my-lg-0 nav-search-form" role="search" onsubmit="return false;">
-        <input id="globalSearchInput" class="form-control nav-search-input" type="search" placeholder="Search pastries, drinks..." aria-label="Search menu">
+        <input id="globalSearchInput" class="form-control nav-search-input" type="search" placeholder="Search pastries, beverages, seasonal..." aria-label="Search menu">
       </form>
 
-      <div class="d-flex align-items-center gap-2 ms-lg-3">
-        <a href="cart.html" class="btn btn-outline-brand">
+      <div id="navAuthActions" class="d-flex align-items-center gap-2 ms-lg-3">
+        <a id="navCartLink" href="cart.html" class="btn btn-outline-brand text-decoration-none">
           Cart <span id="navCartCount" class="badge bg-brand-accent ms-1">0</span>
         </a>
-        <a href="login.html" class="btn btn-brand">Login</a>
+        <a id="navLoginLink" href="login.html" class="btn btn-brand text-decoration-none">Login</a>
+        <button id="navLogoutBtn" type="button" class="btn btn-outline-brand d-none">Log out</button>
       </div>
     </div>
   </div>
