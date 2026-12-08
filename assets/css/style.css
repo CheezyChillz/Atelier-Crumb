@@ -1,0 +1,229 @@
+:root {
+  /* Core Brand Palette */
+  --color-primary: #8B4513;         /* Warm Bakery Brown */
+  --color-primary-hover: #6F360E;
+  --color-secondary: #D2691E;       /* Terracotta Accent */
+  --color-bg: #FAF7F2;              /* Warm Cream Background */
+  --color-surface: #FFFFFF;         /* Card & Form Surface */
+  --color-text: #2C241E;            /* Deep Espresso Text */
+  --color-text-muted: #6E6259;
+  --color-border: #E5DDD3;
+
+  /* Stock Badges (Available / Low Stock / Sold Out) */
+  --badge-avail-bg: #E6F4EA;
+  --badge-avail-text: #137333;
+  --badge-low-bg: #FEF7E0;
+  --badge-low-text: #B06000;
+  --badge-out-bg: #FCE8E6;
+  --badge-out-text: #C5221F;
+
+  /* Order Status Pills (Received, Preparing, Ready, Collected, Cancelled) */
+  --status-received-bg: #E8F0FE;
+  --status-received-text: #1967D2;
+  --status-preparing-bg: #FEF7E0;
+  --status-preparing-text: #B06000;
+  --status-ready-bg: #E6F4EA;
+  --status-ready-text: #137333;
+  --status-collected-bg: #F1F3F4;
+  --status-collected-text: #3C4043;
+  --status-cancelled-bg: #FCE8E6;
+  --status-cancelled-text: #C5221F;
+
+  /* Typography & Spacing Tokens */
+  --font-heading: 'Playfair Display', Georgia, serif;
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-pill: 999px;
+  --shadow-card: 0 2px 8px rgba(44, 36, 30, 0.06);
+}
+
+/* Base Layout & Typography */
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+main {
+  flex: 1;
+}
+
+h1, h2, h3, .brand-font {
+  font-family: var(--font-heading);
+  color: var(--color-text);
+}
+
+/* Buttons */
+.btn-brand {
+  background-color: var(--color-primary);
+  color: #FFFFFF;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 1.15rem;
+  font-weight: 500;
+  transition: background-color 0.2s ease;
+}
+
+.btn-brand:hover:not(:disabled) {
+  background-color: var(--color-primary-hover);
+  color: #FFFFFF;
+}
+
+.btn-brand:disabled {
+  background-color: #C7BEB5;
+  border-color: #C7BEB5;
+  color: #FFFFFF;
+  cursor: not-allowed;
+}
+
+.btn-outline-brand {
+  background-color: transparent;
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 1.15rem;
+  font-weight: 500;
+}
+
+.btn-outline-brand:hover {
+  background-color: var(--color-primary);
+  color: #FFFFFF;
+}
+
+/* Cards & Forms */
+.app-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.form-control-brand {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 0.55rem 0.85rem;
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+
+.form-control-brand:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(139, 69, 19, 0.15);
+}
+
+/* Stock Badges */
+.stock-badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.badge-available { background: var(--badge-avail-bg); color: var(--badge-avail-text); }
+.badge-low       { background: var(--badge-low-bg);   color: var(--badge-low-text); }
+.badge-soldout   { background: var(--badge-out-bg);   color: var(--badge-out-text); }
+
+/* Order Status Pills */
+.status-pill {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.7rem;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.pill-received   { background: var(--status-received-bg);  color: var(--status-received-text); }
+.pill-preparing  { background: var(--status-preparing-bg); color: var(--status-preparing-text); }
+.pill-ready      { background: var(--status-ready-bg);     color: var(--status-ready-text); }
+.pill-collected  { background: var(--status-collected-bg); color: var(--status-collected-text); }
+.pill-cancelled  { background: var(--status-cancelled-bg); color: var(--status-cancelled-text); }
+
+/* Category Chips & Quantity Stepper (UI-01) */
+.chip-btn {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  padding: 0.4rem 1rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.chip-btn.active, .chip-btn:hover {
+  background: var(--color-primary);
+  color: #FFFFFF;
+  border-color: var(--color-primary);
+}
+
+.qty-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.qty-stepper button {
+  background: none;
+  border: none;
+  padding: 0.25rem 0.6rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.qty-stepper input {
+  width: 34px;
+  text-align: center;
+  border: none;
+  font-weight: 600;
+  color: var(--color-text);
+  background: transparent;
+}
+
+/* Admin Sidebar Layout (Member 4: UI-07 & UI-08) */
+.admin-wrapper {
+  display: flex;
+  min-height: 100vh;
+}
+
+.admin-sidebar {
+  width: 250px;
+  background-color: var(--color-text);
+  color: #FFFFFF;
+  flex-shrink: 0;
+}
+
+.admin-sidebar a {
+  display: block;
+  color: #E5DDD3;
+  text-decoration: none;
+  padding: 0.75rem 1.25rem;
+  border-left: 3px solid transparent;
+}
+
+.admin-sidebar a:hover, .admin-sidebar a.active {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+  border-left-color: var(--color-secondary);
+}
+
+/* Responsive Breakpoints (360px Mobile / 768px Tablet / 1366px Desktop) */
+@media (max-width: 768px) {
+  .admin-wrapper { flex-direction: column; }
+  .admin-sidebar { width: 100%; }
+}
