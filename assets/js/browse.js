@@ -65,6 +65,8 @@ const state = {
   quantities: {}
 };
 
+let quickViewReturnFocus = null;
+
 function getSelectedQty(item) {
   if (item.stock <= 0) return 0;
   const current = state.quantities[item.id] ?? 1;
@@ -133,6 +135,68 @@ function getStockBadge(stock) {
   return `<span class="stock-badge badge-available">Available</span>`;
 }
 
+function renderQuickView(item) {
+  const content = document.getElementById("quickViewContent");
+  if (!content) return;
+
+  const isSoldOut = item.stock <= 0;
+  const qty = getSelectedQty(item);
+
+  content.innerHTML = `
+    <div class="quick-view-img-wrap">
+      <img src="${item.image}" alt="${item.name}" class="quick-view-img" loading="lazy">
+    </div>
+    <div class="quick-view-details">
+      <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+        <span class="small fw-semibold" style="color: var(--color-text-muted);">${item.category}</span>
+        ${getStockBadge(item.stock)}
+      </div>
+      <h2 id="quickViewTitle" class="h3 mb-2">${item.name}</h2>
+      <p class="mb-3" style="color: var(--color-text-muted);">${item.description}</p>
+      <div class="quick-view-actions">
+        <span class="fw-bold fs-5">${formatPrice(item.price)}</span>
+        <div class="d-flex align-items-center gap-2 ms-auto">
+          <div class="qty-stepper" aria-label="Quantity for ${item.name}">
+            <button type="button" class="quick-view-qty-dec" aria-label="Decrease quantity" ${isSoldOut || qty <= 1 ? "disabled" : ""}>&minus;</button>
+            <input type="text" value="${qty}" readonly aria-label="Selected quantity">
+            <button type="button" class="quick-view-qty-inc" aria-label="Increase quantity" ${isSoldOut || qty >= item.stock ? "disabled" : ""}>+</button>
+          </div>
+          <button type="button" class="btn-brand quick-view-add" data-id="${item.id}" ${isSoldOut ? "disabled" : ""}>
+            ${isSoldOut ? "Sold Out" : "Add to Cart"}
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function openQuickView(itemId) {
+  const item = MENU_ITEMS.find((entry) => entry.id === itemId);
+  const modal = document.getElementById("quickViewModal");
+  if (!item || !modal) return;
+
+  quickViewReturnFocus = document.activeElement;
+  modal.dataset.itemId = item.id;
+  renderQuickView(item);
+  modal.hidden = false;
+  modal.setAttribute("aria-hidden", "false");
+  document.body.classList.add("quick-view-open");
+  modal.querySelector(".quick-view-close").focus();
+}
+
+function closeQuickView() {
+  const modal = document.getElementById("quickViewModal");
+  if (!modal || modal.hidden) return;
+
+  modal.hidden = true;
+  modal.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("quick-view-open");
+  if (quickViewReturnFocus && typeof quickViewReturnFocus.focus === "function") {
+    quickViewReturnFocus.focus();
+  }
+  quickViewReturnFocus = null;
+}
+
 function getFilteredAndSortedItems() {
   const query = state.search.trim().toLowerCase();
 
@@ -179,7 +243,7 @@ function renderMenu() {
 
       return `
         <div class="col-12 col-sm-6 col-lg-4">
-          <article class="app-card h-100 d-flex flex-column" data-card-id="${item.id}">
+          <article class="app-card h-100 d-flex flex-column menu-product-card" data-card-id="${item.id}" tabindex="0" aria-haspopup="dialog" aria-label="Quick view: ${item.name}">
             <div class="product-img-wrap"><img src="${item.image}" alt="${item.name}" class="product-img" loading="lazy"></div>
             <div class="p-3 d-flex flex-column flex-grow-1">
               <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
@@ -337,9 +401,10 @@ function bindEvents() {
 
   const menuGrid = document.getElementById("menuGrid");
   if (menuGrid) {
-    menuGrid.addEventListener("click", (e) => {
-      const decBtn = e.target.closest(".qty-dec");
+    menuGrid.addEventListener("click", (event) => {
+      const decBtn = event.target.closest(".qty-dec");
       if (decBtn) {
+        event.stopPropagation();
         const product = MENU_ITEMS.find((entry) => entry.id === decBtn.dataset.id);
         if (!product) return;
         setSelectedQty(product.id, getSelectedQty(product) - 1, product.stock);
@@ -347,8 +412,9 @@ function bindEvents() {
         return;
       }
 
-      const incBtn = e.target.closest(".qty-inc");
+      const incBtn = event.target.closest(".qty-inc");
       if (incBtn) {
+        event.stopPropagation();
         const product = MENU_ITEMS.find((entry) => entry.id === incBtn.dataset.id);
         if (!product) return;
         setSelectedQty(product.id, getSelectedQty(product) + 1, product.stock);
@@ -356,12 +422,59 @@ function bindEvents() {
         return;
       }
 
-      const addBtn = e.target.closest(".add-to-cart-btn");
+      const addBtn = event.target.closest(".add-to-cart-btn");
       if (addBtn) {
+        event.stopPropagation();
         handleAddToCart(addBtn.dataset.id, addBtn);
+        return;
+      }
+
+      const card = event.target.closest(".menu-product-card");
+      if (card && menuGrid.contains(card)) openQuickView(card.dataset.cardId);
+    });
+
+    menuGrid.addEventListener("keydown", (event) => {
+      if ((event.key === "Enter" || event.key === " ") && event.target.matches(".menu-product-card")) {
+        event.preventDefault();
+        openQuickView(event.target.dataset.cardId);
       }
     });
   }
+
+  const quickView = document.getElementById("quickViewModal");
+  if (quickView) {
+    quickView.addEventListener("click", (event) => {
+      if (event.target === quickView || event.target.closest(".quick-view-close")) {
+        closeQuickView();
+        return;
+      }
+
+      const decrement = event.target.closest(".quick-view-qty-dec");
+      const increment = event.target.closest(".quick-view-qty-inc");
+      const addButton = event.target.closest(".quick-view-add");
+      if (!decrement && !increment && !addButton) return;
+
+      event.stopPropagation();
+      const product = MENU_ITEMS.find((entry) => entry.id === quickView.dataset.itemId);
+      if (!product) return;
+
+      if (addButton) {
+        handleAddToCart(addButton.dataset.id, addButton);
+        return;
+      }
+
+      const actionClass = decrement ? ".quick-view-qty-dec" : ".quick-view-qty-inc";
+      const nextQty = getSelectedQty(product) + (decrement ? -1 : 1);
+      setSelectedQty(product.id, nextQty, product.stock);
+      renderMenu();
+      renderQuickView(product);
+      quickView.querySelector(actionClass).focus();
+    });
+  }
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeQuickView();
+  });
 
   const logoutBtn = document.getElementById("navLogoutBtn");
   if (logoutBtn) {

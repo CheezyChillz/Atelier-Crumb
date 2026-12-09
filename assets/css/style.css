@@ -125,6 +125,110 @@ h1, h2, h3, .brand-font {
   transform: scale(1.04);
 }
 
+.menu-product-card {
+  cursor: pointer;
+}
+
+.menu-product-card:focus-visible {
+  outline: 3px solid var(--color-secondary);
+  outline-offset: 3px;
+}
+
+.quick-view-open {
+  overflow: hidden;
+}
+
+.quick-view-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1055;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(24, 18, 14, 0.55);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.quick-view-backdrop[hidden] {
+  display: none;
+}
+
+.quick-view-dialog {
+  position: relative;
+  width: 92%;
+  max-width: 440px;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  background-color: var(--color-surface);
+  box-shadow: 0 24px 72px rgba(24, 18, 14, 0.3);
+  animation: quick-view-scale-in 0.22s ease-out both;
+}
+
+.quick-view-close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 1;
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border: 1px solid rgba(44, 36, 30, 0.12);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--color-text);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.quick-view-img-wrap {
+  width: 100%;
+  max-height: 360px;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background-color: var(--color-bg);
+}
+
+.quick-view-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.quick-view-details {
+  padding: 1.25rem 1.5rem 1.5rem;
+}
+
+.quick-view-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.quick-view-add {
+  white-space: nowrap;
+}
+
+@keyframes quick-view-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 .form-control-brand {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
