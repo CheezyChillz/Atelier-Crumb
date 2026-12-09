@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cart &amp; Checkout | Crumb &amp; Co.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <style>
+    .checkout-step { color:var(--color-text-muted); font-size:.9rem; }
+    .checkout-step.active { color:var(--color-primary); font-weight:700; }
+    .cart-thumb { width:72px;height:72px;object-fit:cover;border-radius:var(--radius-sm);background:var(--color-bg); }
+    .slot-option { display:flex;align-items:center;gap:.55rem;padding:.75rem;border:1px solid var(--color-border);border-radius:var(--radius-sm);cursor:pointer;height:100%; }
+    .slot-option:has(input:checked) { border-color:var(--color-primary);background:rgba(139,69,19,.06); }
+    .slot-option input { accent-color:var(--color-primary); }
+    @media print { .site-navbar,.site-footer,.no-print { display:none!important; } body { background:#fff; } }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg site-navbar sticky-top">
+    <div class="container">
+      <a class="navbar-brand brand-logo" href="index.html">Crumb &amp; Co.</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <form class="d-flex mx-auto my-2 my-lg-0 nav-search-form" role="search" onsubmit="return false;"><input id="globalSearchInput" class="form-control nav-search-input" type="search" placeholder="Search pastries, beverages, seasonal..." aria-label="Search menu"></form>
+        <div class="d-flex align-items-center gap-2 ms-lg-3"><a id="navCartLink" href="cart.html" class="btn btn-outline-brand text-decoration-none">Cart <span id="navCartCount" class="badge bg-brand-accent ms-1">0</span></a><a id="navLoginLink" href="login.html" class="btn btn-brand text-decoration-none">Login</a><button id="navLogoutBtn" type="button" class="btn btn-outline-brand d-none">Log out</button></div>
+      </div>
+    </div>
+  </nav>
+  <main class="py-4 py-md-5"><div class="container">
+    <div class="mb-4"><h1 class="mb-1">Your cart</h1><p class="mb-0" style="color:var(--color-text-muted)">Review your treats and choose a pickup time.</p></div>
+    <div class="d-flex gap-3 mb-4"><span class="checkout-step active">1&nbsp; Cart</span><span class="checkout-step" id="checkoutStep">2&nbsp; Checkout</span></div>
+    <div id="cartFeedback" class="alert d-none" role="status"></div>
+    <div id="emptyState" class="app-card p-5 text-center d-none"><h2 class="h4">Your cart is empty</h2><p style="color:var(--color-text-muted)">Find something fresh from the oven.</p><a href="index.html" class="btn btn-brand">Browse the menu</a></div>
+    <div id="cartContent" class="row g-4">
+      <section class="col-lg-7" aria-label="Cart items"><div class="app-card"><div class="p-3 p-md-4 border-bottom"><h2 class="h4 mb-0">Order items</h2></div><div id="cartItems" class="p-3 p-md-4"></div><div class="px-3 px-md-4 pb-3"><a href="index.html" class="btn btn-outline-brand">Continue shopping</a></div></div></section>
+      <aside class="col-lg-5"><div class="app-card p-3 p-md-4 mb-4"><h2 class="h4 mb-3">Pickup &amp; notes</h2>
+        <label class="form-label fw-semibold" for="pickupDate">Pickup date</label><input id="pickupDate" class="form-control form-control-brand mb-3" type="date">
+        <fieldset class="mb-3"><legend class="form-label fw-semibold">Available pickup slots</legend><div class="row g-2" id="pickupSlots"></div></fieldset>
+        <label class="form-label fw-semibold" for="orderNotes">Order notes <span class="fw-normal" style="color:var(--color-text-muted)">(optional)</span></label><textarea id="orderNotes" class="form-control form-control-brand" rows="3" maxlength="300" placeholder="Allergies or pickup instructions"></textarea>
+      </div><div class="app-card p-3 p-md-4"><h2 class="h4 mb-3">Order summary</h2><div class="d-flex justify-content-between mb-2"><span>Subtotal</span><strong id="subtotal">$0.00</strong></div><div class="d-flex justify-content-between mb-3"><span>Pickup</span><span>Free</span></div><hr><div class="d-flex justify-content-between fs-5 mb-3"><strong>Total</strong><strong id="total">$0.00</strong></div><div id="checkoutArea"><button id="checkoutButton" class="btn btn-brand w-100">Continue to checkout</button></div><p class="small mt-3 mb-0" style="color:var(--color-text-muted)">Payment is a demonstration only. No payment details are collected.</p></div></aside>
+    </div>
+  </div></main>
+  <footer class="site-footer mt-auto"><div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2"><span class="footer-brand">Crumb &amp; Co. Artisan Bakery</span><span class="text-muted small">Open Daily 8:00 AM &ndash; 6:00 PM &bull; Same-Day Pickup</span><div class="d-flex gap-3 small"><a href="index.html" class="footer-link">Menu</a><a href="login.html" class="footer-link">Login</a></div></div></footer>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script><script src="assets/js/checkout.js"></script>
+</body></html>
