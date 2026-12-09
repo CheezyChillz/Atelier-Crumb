@@ -9,7 +9,7 @@ const MENU_ITEMS = [
     price: 4.5,
     stock: 14,
     description: "Flaky, laminated cultured-butter layers baked golden every morning.",
-    image: "assets/img/croissant.jpg"
+    image: "assets/images/classic_butter_croissant.jpg"
   },
   {
     id: "pastry-pain-chocolat",
@@ -18,7 +18,7 @@ const MENU_ITEMS = [
     price: 5.2,
     stock: 4,
     description: "Crisp pastry folded around two batons of dark couverture chocolate.",
-    image: "assets/img/pain-au-chocolat.jpg"
+    image: "assets/images/pain_au_chocolat.jpg"
   },
   {
     id: "beverage-iced-latte",
@@ -27,7 +27,7 @@ const MENU_ITEMS = [
     price: 5.5,
     stock: 20,
     description: "Double espresso poured over cold milk and ice.",
-    image: "assets/img/iced-latte.jpg"
+    image: "assets/images/house_iced_latte.jpg"
   },
   {
     id: "beverage-matcha-cloud",
@@ -36,7 +36,7 @@ const MENU_ITEMS = [
     price: 6.2,
     stock: 3,
     description: "Whisked green tea over chilled oat or dairy milk.",
-    image: "assets/img/matcha-latte.jpg"
+    image: "assets/images/ceremonial_matcha_latte.jpg"
   },
   {
     id: "seasonal-spiced-brioche",
@@ -45,7 +45,7 @@ const MENU_ITEMS = [
     price: 6.0,
     stock: 8,
     description: "Tender brioche swirl glazed with warm cinnamon and vanilla bean.",
-    image: "assets/img/spiced-brioche.jpg"
+    image: "assets/images/cinnamon_spiced_brioche.jpg"
   },
   {
     id: "seasonal-berry-danish",
@@ -54,7 +54,7 @@ const MENU_ITEMS = [
     price: 5.8,
     stock: 0,
     description: "Crisp puff pastry filled with pastry cream and glazed berries.",
-    image: "assets/img/berry-danish.jpg"
+    image: "assets/images/wild_berry_custard_danish.jpg"
   }
 ];
 
@@ -180,13 +180,7 @@ function renderMenu() {
       return `
         <div class="col-12 col-sm-6 col-lg-4">
           <article class="app-card h-100 d-flex flex-column" data-card-id="${item.id}">
-            <img
-              src="${item.image}"
-              class="w-100"
-              style="height: 190px; object-fit: cover;"
-              alt="${item.name}"
-              onerror="this.style.display='none';"
-            >
+            <div class="product-img-wrap"><img src="${item.image}" alt="${item.name}" class="product-img" loading="lazy"></div>
             <div class="p-3 d-flex flex-column flex-grow-1">
               <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
                 <span class="small fw-semibold" style="color: var(--color-text-muted);">${item.category}</span>
