@@ -15,6 +15,7 @@
 
   const USERS_KEY = 'ac_users';
   const SESSION_KEY = 'ac_session';
+  const LEGACY_SESSION_KEY = 'crumb_session_v1';
   const CART_KEY = 'crumb_cart_v1';
   const PREVIEW_MEMBER_PASSWORD = 'Demo1!';
   const PREVIEW_MEMBER = {
@@ -49,11 +50,18 @@
     return users;
   }
   const saveUsers = (users) => write(localStorage, USERS_KEY, users);
-  const getSession = () => read(sessionStorage, SESSION_KEY, null);
-  const setSession = (u) => write(sessionStorage, SESSION_KEY, { name: u.name, email: u.email, phone: u.phone, role: u.role });
+  const getSession = () => read(localStorage, SESSION_KEY, null) || read(sessionStorage, SESSION_KEY, null);
+  const setSession = (u) => {
+    const session = { name: u.name, email: u.email, phone: u.phone, role: u.role };
+    const saved = write(localStorage, SESSION_KEY, session);
+    write(sessionStorage, SESSION_KEY, session);
+    return saved;
+  };
   const clearSession = () => {
     try { sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* ignore */ }
     try { localStorage.removeItem(SESSION_KEY); } catch (e) { /* ignore */ }
+    try { sessionStorage.removeItem(LEGACY_SESSION_KEY); } catch (e) { /* ignore */ }
+    try { localStorage.removeItem(LEGACY_SESSION_KEY); } catch (e) { /* ignore */ }
   };
 
   function getPreviewMember() {
@@ -234,6 +242,7 @@
     const isDashboard = document.body.dataset.page === 'member-dashboard' || document.body.dataset.page === 'dashboard';
     const actions = $('#navAuthActions', nav) || nav;
     const login = $('#navLoginLink', nav);
+    const profile = $('#navProfileLink', nav);
     const logout = $('#navLogoutBtn', nav);
     const cartCount = $('#navCartCount', nav);
     const updateCartCount = () => {
@@ -260,6 +269,10 @@
     });
 
     if (login) login.classList.toggle('d-none', Boolean(s));
+    if (profile) {
+      profile.classList.toggle('d-none', !(s && s.role === 'customer'));
+      if (s && s.role === 'customer') profile.href = 'member_dashboard.html';
+    }
     if (logout) {
       logout.classList.toggle('d-none', !s);
       logout.addEventListener('click', () => {
@@ -269,7 +282,7 @@
     }
 
     if (s && s.role === 'customer') {
-      if (!isDashboard) addLink('My account', 'member_dashboard.html', 'account');
+      if (!profile && !isDashboard) addLink('My account', 'member_dashboard.html', 'account');
     } else if (s && !isDashboard) {
       addLink('Dashboard', 'admin_dashboard.html', 'dashboard');
     } else if (!login) {

@@ -3,14 +3,37 @@
   const CART_KEY = 'crumb_cart_v1';
   const ORDER_KEY = 'crumb_last_order_v1';
   const SESSION_KEY = 'ac_session';
+  const LEGACY_SESSION_KEY = 'crumb_session_v1';
   const $ = (id) => document.getElementById(id);
-  const money = (value) => '$' + Number(value || 0).toFixed(2);
+  const money = (value) => 'RM ' + Number(value || 0).toFixed(2);
   const read = (storage, key) => { try { return JSON.parse(storage.getItem(key) || 'null'); } catch { return null; } };
   const cartRead = () => { const value = read(localStorage, CART_KEY); return Array.isArray(value) ? value : []; };
   const cartWrite = (items) => { localStorage.setItem(CART_KEY, JSON.stringify(items)); const badge = $('navCartCount'); if (badge) badge.textContent = items.reduce((sum, item) => sum + (Number(item.qty) || 0), 0); };
   const validItems = (items) => items.filter((item) => item && typeof item.name === 'string' && Number(item.price) >= 0 && Number(item.qty) > 0);
   const totalFor = (items) => items.reduce((sum, item) => sum + Number(item.price) * Number(item.qty), 0);
   const setFeedback = (message, kind = 'alert-warning') => { const box = $('cartFeedback'); if (!box) return; box.className = `alert ${kind}`; box.textContent = message; };
+  const getSession = () => read(localStorage, SESSION_KEY) || read(sessionStorage, SESSION_KEY) || read(localStorage, LEGACY_SESSION_KEY) || read(sessionStorage, LEGACY_SESSION_KEY);
+  const clearSession = () => {
+    [SESSION_KEY, LEGACY_SESSION_KEY].forEach((key) => {
+      localStorage.removeItem(key);
+      sessionStorage.removeItem(key);
+    });
+  };
+  function syncNavbarAuthState() {
+    const session = getSession();
+    const loggedIn = Boolean(session && (session.loggedIn || session.user || session.email || session.role));
+    const isCustomer = loggedIn && (!session.role || session.role === 'customer');
+    const login = $('navLoginLink');
+    const profile = $('navProfileLink');
+    const logout = $('navLogoutBtn');
+    if (login) login.classList.toggle('d-none', loggedIn);
+    if (profile) {
+      profile.href = isCustomer ? 'member_dashboard.html' : 'admin_dashboard.html';
+      profile.textContent = isCustomer ? 'Profile' : 'Dashboard';
+      profile.classList.toggle('d-none', !loggedIn);
+    }
+    if (logout) logout.classList.toggle('d-none', !loggedIn);
+  }
 
   function initCart() {
     const itemsEl = $('cartItems');
@@ -49,7 +72,7 @@
     });
     $('checkoutButton').addEventListener('click', () => {
       const cart = validItems(cartRead()); if (!cart.length) return;
-      const session = read(sessionStorage, SESSION_KEY);
+      const session = getSession();
       if (!session || session.role !== 'customer') { location.href = 'login.html?next=checkout'; return; }
       if (!date.value || date.value < date.min) { setFeedback('Choose a valid pickup date.'); date.focus(); return; }
       const selected = document.querySelector('input[name="pickupSlot"]:checked');
@@ -62,8 +85,11 @@
       });
       $('payFailure').addEventListener('click', () => setFeedback('Payment failed. Your cart and pickup slot have been kept. You can try again.', 'alert-danger'));
     });
-    const logout = $('navLogoutBtn'); if (logout) logout.addEventListener('click', () => { sessionStorage.removeItem(SESSION_KEY); location.reload(); });
-    const session = read(sessionStorage, SESSION_KEY); if (session && session.role === 'customer') { $('navLoginLink').classList.add('d-none'); logout.classList.remove('d-none'); }
+    const logout = $('navLogoutBtn'); if (logout) logout.addEventListener('click', () => { clearSession(); syncNavbarAuthState(); location.reload(); });
+    syncNavbarAuthState();
+    window.addEventListener('storage', (event) => {
+      if (event.key === SESSION_KEY || event.key === LEGACY_SESSION_KEY) syncNavbarAuthState();
+    });
     render();
   }
   function escapeHtml(value) { return String(value).replace(/[&<>"']/g, (char) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char])); }

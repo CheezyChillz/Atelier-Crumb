@@ -1,5 +1,6 @@
 const CART_STORAGE_KEY = "crumb_cart_v1";
-const SESSION_STORAGE_KEY = "crumb_session_v1";
+const SESSION_STORAGE_KEY = "ac_session";
+const LEGACY_SESSION_STORAGE_KEY = "crumb_session_v1";
 
 const MENU_ITEMS = [
   {
@@ -121,24 +122,34 @@ function animateCartBadge() {
 
 function syncNavbarAuthState() {
   const loginLink = document.getElementById("navLoginLink");
+  const profileLink = document.getElementById("navProfileLink");
   const logoutBtn = document.getElementById("navLogoutBtn");
-  if (!loginLink || !logoutBtn) return;
+  if (!loginLink && !profileLink && !logoutBtn) return;
 
-  let isLoggedIn = false;
+  let session = null;
   try {
     const raw = localStorage.getItem(SESSION_STORAGE_KEY);
-    const session = raw ? JSON.parse(raw) : null;
-    isLoggedIn = Boolean(session && (session.loggedIn || session.user || session.email));
+    const legacy = localStorage.getItem(LEGACY_SESSION_STORAGE_KEY);
+    session = raw ? JSON.parse(raw) : legacy ? JSON.parse(legacy) : null;
   } catch {
-    isLoggedIn = false;
+    session = null;
   }
 
-  loginLink.classList.toggle("d-none", isLoggedIn);
-  logoutBtn.classList.toggle("d-none", !isLoggedIn);
+  const isLoggedIn = Boolean(session && (session.loggedIn || session.user || session.email || session.role));
+  const isCustomer = isLoggedIn && (!session.role || session.role === "customer");
+  if (loginLink) loginLink.classList.toggle("d-none", isLoggedIn);
+  if (profileLink) {
+    profileLink.href = isCustomer ? "member_dashboard.html" : "admin_dashboard.html";
+    profileLink.textContent = isCustomer ? "Profile" : "Dashboard";
+    profileLink.classList.toggle("d-none", !isLoggedIn);
+  }
+  if (logoutBtn) logoutBtn.classList.toggle("d-none", !isLoggedIn);
+
+  if (document.getElementById("navCartCount")) updateCartBadge();
 }
 
 function formatPrice(amount) {
-  return `$${Number(amount).toFixed(2)}`;
+  return `RM ${Number(amount).toFixed(2)}`;
 }
 
 function getStockBadge(stock) {
@@ -507,6 +518,9 @@ function bindEvents() {
   if (logoutBtn) {
     logoutBtn.addEventListener("click", () => {
       localStorage.removeItem(SESSION_STORAGE_KEY);
+      localStorage.removeItem(LEGACY_SESSION_STORAGE_KEY);
+      sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      sessionStorage.removeItem(LEGACY_SESSION_STORAGE_KEY);
       syncNavbarAuthState();
       showFeedback("You have been logged out.");
     });
@@ -516,6 +530,11 @@ function bindEvents() {
 document.addEventListener("DOMContentLoaded", () => {
   syncNavbarAuthState();
   updateCartBadge();
+  window.addEventListener("storage", (event) => {
+    if (event.key === SESSION_STORAGE_KEY || event.key === LEGACY_SESSION_STORAGE_KEY) {
+      syncNavbarAuthState();
+    }
+  });
   bindEvents();
   renderMenu();
 });

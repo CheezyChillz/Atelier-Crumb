@@ -15,6 +15,7 @@
         <a id="navCartLink" href="cart.html" class="btn btn-outline-brand text-decoration-none">
           Cart <span id="navCartCount" class="badge bg-brand-accent ms-1">0</span>
         </a>
+        <a id="navProfileLink" href="member_dashboard.html" class="btn btn-outline-brand text-decoration-none d-none">Profile</a>
         <a id="navLoginLink" href="login.html" class="btn btn-brand text-decoration-none">Login</a>
         <button id="navLogoutBtn" type="button" class="btn btn-outline-brand d-none">Log out</button>
       </div>
