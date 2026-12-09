@@ -56,8 +56,100 @@ const MENU_ITEMS = [
     stock: 0,
     description: "Crisp puff pastry filled with pastry cream and glazed berries.",
     image: "assets/images/wild_berry_custard_danish.jpg"
+  },
+  {
+    id: "pastry-almond-frangipane-bostock",
+    name: "Almond Frangipane Bostock",
+    category: "Pastries",
+    price: 11.5,
+    stock: 10,
+    description: "Twice-baked brioche soaked in orange blossom syrup, topped with roasted almond cream and flaked almonds.",
+    image: "assets/images/almond_frangipane_bostock.jpg"
+  },
+  {
+    id: "pastry-cardamom-sugar-knot",
+    name: "Cardamom Sugar Knot",
+    category: "Pastries",
+    price: 9.8,
+    stock: 10,
+    description: "Hand-twisted laminated dough woven with freshly ground green cardamom, cultured butter, and pearl sugar.",
+    image: "assets/images/cardamom_sugar_knot.jpg"
+  },
+  {
+    id: "pastry-brown-butter-financier",
+    name: "Brown Butter Financier",
+    category: "Pastries",
+    price: 7.5,
+    stock: 10,
+    description: "Crisp-edged French almond cake baked with nutty browned butter and a hint of vanilla bean.",
+    image: "assets/images/brown_butter_financier.jpg"
+  },
+  {
+    id: "beverage-yuzu-honey-sparkling-tonic",
+    name: "Yuzu Honey Sparkling Tonic",
+    category: "Beverages",
+    price: 12.0,
+    stock: 10,
+    description: "Bright Japanese yuzu citrus and wildflower honey topped with chilled sparkling water and a sprig of rosemary.",
+    image: "assets/images/yuzu_honey_sparkling_tonic.jpg"
+  },
+  {
+    id: "beverage-salted-caramel-oat-flat-white",
+    name: "Salted Caramel Oat Flat White",
+    category: "Beverages",
+    price: 13.5,
+    stock: 10,
+    description: "Velvety double ristretto poured over steamed oat milk with house-made sea salt caramel drizzle.",
+    image: "assets/images/salted_caramel_oat_flat_white.jpg"
+  },
+  {
+    id: "beverage-roasted-hojicha-latte",
+    name: "Roasted Hojicha Latte",
+    category: "Beverages",
+    price: 13.0,
+    stock: 10,
+    description: "Charcoal-roasted Kyoto green tea whisked with creamy milk for a warm, nutty, low-caffeine finish.",
+    image: "assets/images/roasted_hojicha_latte.jpg"
+  },
+  {
+    id: "seasonal-pistachio-raspberry-croissant",
+    name: "Pistachio Raspberry Croissant",
+    category: "Seasonal",
+    price: 14.9,
+    stock: 10,
+    description: "Flaky croissant filled with Sicilian pistachio praline cream and tart raspberry compote, dusted with crushed pistachios.",
+    image: "assets/images/pistachio_raspberry_croissant.jpg"
+  },
+  {
+    id: "seasonal-earl-grey-bergamot-tart",
+    name: "Earl Grey Bergamot Tart",
+    category: "Seasonal",
+    price: 14.5,
+    stock: 10,
+    description: "Crisp pâte sucrée shell filled with silky Earl Grey-infused dark chocolate ganache and candied citrus peel.",
+    image: "assets/images/earl_grey_bergamot_tart.jpg"
+  },
+  {
+    id: "seasonal-pandan-kaya-cruffin",
+    name: "Pandan Kaya Cruffin",
+    category: "Seasonal",
+    price: 12.5,
+    stock: 10,
+    description: "Laminated muffin-shaped pastry rolled in caster sugar and filled with fragrant pandan coconut custard.",
+    image: "assets/images/pandan_kaya_cruffin.jpg"
   }
 ];
+
+const HERO_SLIDE_IDS = new Set([
+  "pastry-croissant",
+  "pastry-pain-chocolat",
+  "beverage-iced-latte",
+  "beverage-matcha-cloud",
+  "seasonal-spiced-brioche",
+  "seasonal-berry-danish",
+  "seasonal-pistachio-raspberry-croissant",
+  "seasonal-pandan-kaya-cruffin"
+]);
 
 const state = {
   category: "All",
@@ -71,13 +163,11 @@ let quickViewReturnFocus = null;
 function initializeHeroCarousel() {
   const showcase = document.getElementById("heroShowcase");
   const image = document.getElementById("heroShowcaseImage");
-  const name = document.getElementById("heroShowcaseName");
   if (!showcase) return;
-  const label = showcase.querySelector(".editorial-hero-label");
   const dots = document.getElementById("heroShowcaseDots");
-  if (!image || !name || !label || !dots) return;
+  if (!image || !dots) return;
 
-  const slides = MENU_ITEMS.map((item) => ({
+  const slides = MENU_ITEMS.filter((item) => HERO_SLIDE_IDS.has(item.id)).map((item) => ({
     name: item.name,
     image: item.image
   }));
@@ -120,8 +210,6 @@ function initializeHeroCarousel() {
     changeTimer = setTimeout(() => {
       image.src = slide.image;
       image.alt = slide.name;
-      name.textContent = slide.name;
-      label.setAttribute("aria-label", slide.name);
       showcase.dataset.activeSlide = String(activeIndex);
       showcase.classList.remove("is-changing");
     }, 100);

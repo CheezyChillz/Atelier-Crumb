@@ -210,12 +210,13 @@ h1, h2, h3, .brand-font {
 .editorial-hero-dots {
   position: absolute;
   bottom: 0.55rem;
-  right: 0.55rem;
+  left: 50%;
   z-index: 2;
   display: flex;
   align-items: center;
   gap: 0.03rem;
   padding: 0.1rem 0.18rem;
+  transform: translateX(-50%);
   background: rgba(36, 24, 17, 0.42);
   border: 1px solid rgba(255, 255, 255, 0.36);
   border-radius: var(--radius-pill);
@@ -258,44 +259,6 @@ h1, h2, h3, .brand-font {
 
 .menu-page button.editorial-hero-control:active:not(:disabled) {
   transform: translateY(-50%) scale(0.97);
-}
-
-.editorial-hero-label {
-  position: absolute;
-  top: 0.55rem;
-  left: 0.55rem;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  width: max-content;
-  max-width: calc(100% - 1.1rem);
-  min-width: 0;
-  padding: 0.35rem 0.62rem;
-  box-sizing: border-box;
-  color: #fff;
-  background: rgba(36, 24, 17, 0.76);
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  border-radius: var(--radius-pill);
-  font-size: 0.7rem;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  transition: opacity 160ms ease;
-}
-
-.editorial-hero-name {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.editorial-hero-photo.is-changing .editorial-hero-label {
-  opacity: 0.45;
 }
 
 /* Buttons */
@@ -751,21 +714,16 @@ h1, h2, h3, .brand-font {
 
   .editorial-hero-dots {
     bottom: 0.35rem;
-    right: 0.35rem;
+    left: 50%;
+    right: auto;
     gap: 0;
     padding: 0.08rem 0.14rem;
+    transform: translateX(-50%);
   }
 
   .editorial-hero-dot {
     width: 1rem;
     height: 1rem;
-  }
-
-  .editorial-hero-label {
-    top: 0.35rem;
-    left: 0.35rem;
-    padding: 0.28rem 0.48rem;
-    font-size: 0.64rem;
   }
 
   .editorial-hero-badge {
@@ -812,7 +770,6 @@ h1, h2, h3, .brand-font {
   .editorial-hero-photo img,
   .editorial-hero-control,
   .editorial-hero-dot::before,
-  .editorial-hero-label,
   .editorial-hero-cta,
   .editorial-hero-cta span,
   .menu-product-card,
