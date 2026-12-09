@@ -260,6 +260,28 @@
       setSession(user);
       location.href = user.role === 'customer' ? nextUrl() : 'admin_dashboard.html';
     });
+
+    const demoCredentials = {
+      admin: { email: 'admin@ateliercrumb.test', password: 'Admin1!' },
+      staff: { email: 'staff@ateliercrumb.test', password: 'Staff1!' }
+    };
+    const email = $('#email', form);
+    const password = $('#password', form);
+    $$('[data-demo]', document).forEach((button) => {
+      button.addEventListener('click', () => {
+        const credentials = demoCredentials[button.dataset.demo];
+        if (!credentials) return;
+
+        email.value = credentials.email;
+        password.value = credentials.password;
+        clearErrors(form);
+        showAlert($('#formAlert', form), '', '');
+        [email, password].forEach((input) => {
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+      });
+    });
   }
 
   /* ---------- page: forgot password (FR-02.8, low priority) ---------- */
