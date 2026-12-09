@@ -1,75 +1,129 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Create your account | Atelier Crumb</title>
-  <link rel="stylesheet" href="assets/css/auth.css">
-  <script src="assets/js/auth.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/member.css">
+<title>Create account | Crumb &amp; Co.</title>
 </head>
 <body data-page="register">
 
-  <!-- TODO: replace this block with Template/header.txt -->
-  <header class="site-header">
-    <a class="brand" href="index.html">Atelier Crumb</a>
-    <nav id="mainNav" aria-label="Main">
-      <a href="index.html">Menu</a>
-      <a href="cart.html">Cart</a>
-    </nav>
-  </header>
+  <nav class="navbar navbar-expand-lg border-bottom bg-white sticky-top">
+    <div class="container">
+      <a class="navbar-brand brand-font fw-bold fs-4 text-decoration-none" href="index.html">Crumb &amp; Co.</a>
 
-  <main class="narrow">
-    <h1>Create your account</h1>
-    <p class="lead">Your cart is kept after you register.</p>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
 
-    <form id="registerForm" novalidate>
-      <div id="formAlert" role="alert" class="form-alert"></div>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <form class="d-flex mx-auto my-2 my-lg-0" style="max-width: 380px; width: 100%;" role="search" onsubmit="return false;">
+          <input id="globalSearchInput" class="form-control form-control-brand" type="search" placeholder="Search pastries, beverages, seasonal..." aria-label="Search menu">
+        </form>
 
-      <div class="field">
-        <label for="name">Full name</label>
-        <input type="text" id="name" name="name" autocomplete="name" placeholder="Full name">
-        <p class="error" id="name-error"></p>
-      </div>
-
-      <div class="field">
-        <label for="email">Email address</label>
-        <input type="email" id="email" name="email" autocomplete="email" placeholder="name@email.com">
-        <p class="error" id="email-error"></p>
-      </div>
-
-      <div class="field">
-        <label for="phone">Phone number</label>
-        <input type="tel" id="phone" name="phone" autocomplete="tel" inputmode="tel" placeholder="019-1234567">
-        <p class="error" id="phone-error"></p>
-      </div>
-
-      <div class="field">
-        <label for="password">Password</label>
-        <div class="input-wrap">
-          <input type="password" id="password" name="password" autocomplete="new-password">
-          <button type="button" class="toggle-pw" data-target="password" aria-label="Show password" aria-pressed="false">Show</button>
+        <div id="navAuthActions" class="d-flex align-items-center gap-2 ms-lg-3">
+          <a id="navCartLink" href="cart.html" class="btn-outline-brand text-decoration-none">
+            Cart (<span id="navCartCount">0</span>)
+          </a>
+          <a id="navLoginLink" href="login.html" class="btn-brand text-decoration-none">Login</a>
+          <button id="navLogoutBtn" type="button" class="btn-outline-brand d-none">Log out</button>
         </div>
-        <p class="error" id="password-error"></p>
       </div>
+    </div>
+  </nav>
 
-      <ul class="rules" id="pwRules" aria-label="Password rules"></ul>
+<main class="auth-page">
+  <div class="container">
+    <div class="auth-shell">
 
-      <div class="field">
-        <label for="confirm">Confirm password</label>
-        <div class="input-wrap">
-          <input type="password" id="confirm" name="confirm" autocomplete="new-password">
-          <button type="button" class="toggle-pw" data-target="confirm" data-label="confirm password" aria-label="Show confirm password" aria-pressed="false">Show</button>
-        </div>
-        <p class="error" id="confirm-error"></p>
+      <aside class="auth-aside">
+        <span class="auth-eyebrow brand-font">Crumb &amp; Co.</span>
+        <h2 class="auth-aside-title brand-font fw-bold">Fresh bakes, zero queue.</h2>
+        <p class="auth-aside-text">Create a free account to order ahead and collect when it is ready.</p>
+        <ul class="auth-perks">
+          <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-8"/></svg><span>Order pastries and drinks before you arrive</span></li>
+          <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-8"/></svg><span>Choose the pickup time that suits you</span></li>
+          <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-8"/></svg><span>Get digital receipts and ready-for-pickup emails</span></li>
+          <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-8"/></svg><span>See all your past orders in one place</span></li>
+        </ul>
+      </aside>
+
+      <section class="auth-panel p-4 p-lg-5">
+        <h1 class="brand-font fw-bold">Create your account</h1>
+        <p class="auth-sub">Your cart is kept after you register.</p>
+
+        <form id="registerForm" novalidate>
+          <div id="formAlert" class="form-alert" role="alert" aria-live="polite"></div>
+          <div class="mb-3">
+            <label for="fullName" class="form-label">Full name</label>
+            <input type="text" class="form-control form-control-brand" id="fullName" name="fullName" autocomplete="name" placeholder="e.g. Aisyah Rahman">
+            <div class="invalid-feedback" id="fullName-error"></div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label for="email" class="form-label">Email address</label>
+              <input type="email" class="form-control form-control-brand" id="email" name="email" autocomplete="email" placeholder="name@email.com">
+              <div class="invalid-feedback" id="email-error"></div>
+            </div>
+            <div class="col-md-6">
+              <label for="phone" class="form-label">Phone number</label>
+              <input type="tel" class="form-control form-control-brand" id="phone" name="phone" autocomplete="tel" placeholder="012-3456789">
+              <div class="invalid-feedback" id="phone-error"></div>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="password" class="form-label">Password</label>
+            <div class="input-group has-validation">
+              <input type="password" class="form-control form-control-brand" id="password" name="password" autocomplete="new-password" maxlength="8">
+              <button class="btn btn-outline-brand toggle-pw" type="button" data-toggle-password="password" data-target="password" aria-label="Show password" aria-pressed="false">Show</button>
+              <div class="invalid-feedback" id="password-error"></div>
+            </div>
+            <div class="strength" data-for="password">
+              <div class="strength-track"><span class="strength-fill"></span></div>
+              <span class="strength-text">Strength: not set</span>
+            </div>
+            <ul class="rules" id="pwRules" data-for="password" aria-label="Password rules" aria-live="polite">
+              <li class="rule" data-rule="length">6 to 8 characters</li>
+              <li class="rule" data-rule="upper">One uppercase</li>
+              <li class="rule" data-rule="number">One number</li>
+              <li class="rule" data-rule="special">One special character</li>
+              <li class="rule" data-rule="nospace">No spaces</li>
+            </ul>
+          </div>
+          <div class="mb-4">
+            <label for="confirmPassword" class="form-label">Confirm password</label>
+            <div class="input-group has-validation">
+              <input type="password" class="form-control form-control-brand" id="confirmPassword" name="confirmPassword" autocomplete="new-password" maxlength="8">
+              <button class="btn btn-outline-brand toggle-pw" type="button" data-toggle-password="confirmPassword" data-target="confirmPassword" data-label="confirm password" aria-label="Show confirm password" aria-pressed="false">Show</button>
+              <div class="invalid-feedback" id="confirmPassword-error"></div>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-brand w-100">Create account</button>
+        </form>
+
+        <p class="auth-switch">Already have an account? <a id="loginLink" class="footer-link" href="login.html">Log in</a></p>
+      </section>
+
+    </div>
+  </div>
+</main>
+
+  <footer class="border-top bg-white py-3 mt-auto">
+    <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+      <span class="brand-font fw-semibold">Crumb &amp; Co. Artisan Bakery</span>
+      <span class="small" style="color: var(--color-text-muted);">Open Daily 8:00 AM &ndash; 6:00 PM &bull; Same-Day Pickup</span>
+      <div class="d-flex gap-3 small">
+        <a href="index.html" class="text-decoration-none" style="color: var(--color-primary);">Menu</a>
+        <a href="login.html" class="text-decoration-none" style="color: var(--color-primary);">Login</a>
       </div>
-
-      <button type="submit" class="btn block">Register</button>
-    </form>
-
-    <p class="alt-link">Already have an account? <a id="loginLink" href="login.html">Log in</a></p>
-  </main>
-
-  <!-- TODO: replace this block with Template/footer.txt -->
-  <footer class="site-footer">&copy; 2026 Atelier Crumb</footer>
+    </div>
+  </footer>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="assets/js/auth.js"></script>
 </body>
 </html>

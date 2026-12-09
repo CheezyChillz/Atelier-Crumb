@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/member.css">
+  <title>My account | Crumb &amp; Co.</title>
+</head>
+<body data-page="dashboard">
+
+  <nav class="navbar navbar-expand-lg border-bottom bg-white sticky-top">
+    <div class="container">
+      <a class="navbar-brand brand-font fw-bold fs-4 text-decoration-none" href="index.html">Crumb &amp; Co.</a>
+
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="mainNav">
+        <form class="d-flex mx-auto my-2 my-lg-0" style="max-width: 380px; width: 100%;" role="search" onsubmit="return false;">
+          <input id="globalSearchInput" class="form-control form-control-brand" type="search" placeholder="Search pastries, beverages, seasonal..." aria-label="Search menu">
+        </form>
+
+        <div id="navAuthActions" class="d-flex align-items-center gap-2 ms-lg-3">
+          <a id="navCartLink" href="cart.html" class="btn-outline-brand text-decoration-none">
+            Cart (<span id="navCartCount">0</span>)
+          </a>
+          <a id="navLoginLink" href="login.html" class="btn-brand text-decoration-none">Login</a>
+          <button id="navLogoutBtn" type="button" class="btn-outline-brand d-none">Log out</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+<main class="member-page">
+  <div class="container">
+    <header class="member-page-heading">
+      <h1 class="brand-font fw-bold">My account</h1>
+      <p class="mb-0">Your bakery visits, orders, and account details in one place.</p>
+    </header>
+
+    <div id="dashStatus" class="member-status" role="status" aria-live="polite"></div>
+
+    <section class="app-card member-profile-card p-4 p-lg-5" aria-labelledby="profileName">
+      <div class="member-avatar" id="avatar" aria-hidden="true">CC</div>
+      <div class="member-profile-details">
+        <h2 class="brand-font fw-bold" id="profileName">Your profile</h2>
+        <p id="profileEmail" class="mb-1"></p>
+        <p id="profilePhone" class="mb-0"></p>
+      </div>
+      <div class="member-profile-actions">
+        <button id="openEdit" type="button" class="btn btn-outline-brand">Edit profile</button>
+        <button id="openPw" type="button" class="btn btn-outline-brand">Change password</button>
+        <button id="logoutBtn" type="button" class="btn btn-brand">Log out</button>
+      </div>
+    </section>
+
+    <section class="app-card member-orders-card p-4 p-lg-5" aria-labelledby="ordersHeading">
+      <div class="member-section-heading">
+        <div>
+          <h2 class="brand-font fw-bold mb-1" id="ordersHeading">Order history</h2>
+          <p class="mb-0">A little record of the good things you have enjoyed.</p>
+        </div>
+      </div>
+      <div class="table-responsive member-table-wrap">
+        <table class="table align-middle mb-0">
+          <thead>
+            <tr>
+              <th scope="col">Order no.</th>
+              <th scope="col">Date</th>
+              <th scope="col" class="text-end">Total</th>
+              <th scope="col">Status</th>
+              <th scope="col">Receipt</th>
+            </tr>
+          </thead>
+          <tbody id="orderBody"></tbody>
+        </table>
+      </div>
+      <p id="orderEmpty" class="member-empty mb-0" hidden>No orders to show yet. Your first fresh bake is waiting.</p>
+    </section>
+  </div>
+</main>
+
+<dialog id="editDialog" aria-labelledby="editDialogTitle">
+  <form id="editForm" class="member-dialog-form" novalidate>
+    <div class="member-dialog-heading">
+      <div>
+        <p class="member-dialog-kicker">Your details</p>
+        <h2 class="brand-font fw-bold" id="editDialogTitle">Edit profile</h2>
+      </div>
+      <button type="button" class="btn btn-outline-brand btn-sm" data-close>Close</button>
+    </div>
+    <div class="mb-3">
+      <label for="name" class="form-label">Full name</label>
+      <input type="text" class="form-control form-control-brand" id="name" name="name" autocomplete="name">
+      <div class="invalid-feedback" id="name-error"></div>
+    </div>
+    <div class="mb-4">
+      <label for="phone" class="form-label">Phone number</label>
+      <input type="tel" class="form-control form-control-brand" id="phone" name="phone" autocomplete="tel" placeholder="012-3456789">
+      <div class="invalid-feedback" id="phone-error"></div>
+    </div>
+    <div class="member-dialog-actions">
+      <button type="button" class="btn btn-outline-brand" data-close>Cancel</button>
+      <button type="submit" class="btn btn-brand">Save changes</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="pwDialog" aria-labelledby="pwDialogTitle">
+  <form id="pwForm" class="member-dialog-form" novalidate>
+    <div class="member-dialog-heading">
+      <div>
+        <p class="member-dialog-kicker">Keep your account secure</p>
+        <h2 class="brand-font fw-bold" id="pwDialogTitle">Change password</h2>
+      </div>
+      <button type="button" class="btn btn-outline-brand btn-sm" data-close>Close</button>
+    </div>
+    <div class="mb-3">
+      <label for="current" class="form-label">Current password</label>
+      <div class="input-group has-validation">
+        <input type="password" class="form-control form-control-brand" id="current" name="current" autocomplete="current-password">
+        <button type="button" class="btn btn-outline-brand toggle-pw" data-target="current" aria-label="Show current password" aria-pressed="false">Show</button>
+        <div class="invalid-feedback" id="current-error"></div>
+      </div>
+    </div>
+    <div class="mb-3">
+      <label for="newPassword" class="form-label">New password</label>
+      <div class="input-group has-validation">
+        <input type="password" class="form-control form-control-brand" id="newPassword" name="newPassword" autocomplete="new-password" maxlength="8">
+        <button type="button" class="btn btn-outline-brand toggle-pw" data-target="newPassword" aria-label="Show new password" aria-pressed="false">Show</button>
+        <div class="invalid-feedback" id="newPassword-error"></div>
+      </div>
+      <div class="strength" data-for="newPassword">
+        <div class="strength-track"><span class="strength-fill"></span></div>
+        <span class="strength-text">Strength: not set</span>
+      </div>
+      <ul class="rules" id="newPwRules" data-for="newPassword" aria-label="New password rules" aria-live="polite">
+        <li class="rule" data-rule="length">6 to 8 characters</li>
+        <li class="rule" data-rule="upper">One uppercase</li>
+        <li class="rule" data-rule="number">One number</li>
+        <li class="rule" data-rule="special">One special character</li>
+        <li class="rule" data-rule="nospace">No spaces</li>
+      </ul>
+    </div>
+    <div class="mb-4">
+      <label for="confirm" class="form-label">Confirm new password</label>
+      <div class="input-group has-validation">
+        <input type="password" class="form-control form-control-brand" id="confirm" name="confirm" autocomplete="new-password" maxlength="8">
+        <button type="button" class="btn btn-outline-brand toggle-pw" data-target="confirm" data-label="confirm password" aria-label="Show confirm password" aria-pressed="false">Show</button>
+        <div class="invalid-feedback" id="confirm-error"></div>
+      </div>
+    </div>
+    <div class="member-dialog-actions">
+      <button type="button" class="btn btn-outline-brand" data-close>Cancel</button>
+      <button type="submit" class="btn btn-brand">Update password</button>
+    </div>
+  </form>
+</dialog>
+
+  <footer class="border-top bg-white py-3 mt-auto">
+    <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+      <span class="brand-font fw-semibold">Crumb &amp; Co. Artisan Bakery</span>
+      <span class="small" style="color: var(--color-text-muted);">Open Daily 8:00 AM &ndash; 6:00 PM &bull; Same-Day Pickup</span>
+      <div class="d-flex gap-3 small">
+        <a href="index.html" class="text-decoration-none" style="color: var(--color-primary);">Menu</a>
+        <a href="login.html" class="text-decoration-none" style="color: var(--color-primary);">Login</a>
+      </div>
+    </div>
+  </footer>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="assets/js/auth.js"></script>
+</body>
+</html>
