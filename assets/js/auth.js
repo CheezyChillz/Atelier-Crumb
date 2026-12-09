@@ -106,7 +106,8 @@
       el.addEventListener('blur', () => { touched.add(el.name); check(el); });
       el.addEventListener('input', () => {
         if (touched.has(el.name)) check(el);
-        if ((el.name === 'password' || el.name === 'newPassword') && form.elements.confirm && touched.has('confirm')) check(form.elements.confirm);
+        const confirmField = form.elements.confirm || form.elements.confirmPassword;
+        if ((el.name === 'password' || el.name === 'newPassword') && confirmField && touched.has(confirmField.name)) check(confirmField);
       });
     });
     form.addEventListener('submit', (e) => {
@@ -120,24 +121,41 @@
   }
 
   function bindChecklist(input, list) {
-    list.innerHTML = '';
-    const items = RULES.map((r) => {
-      const li = document.createElement('li');
-      const label = document.createElement('span');
+    let items = $$('li[data-rule]', list);
+    if (!items.length) {
+      list.innerHTML = '';
+      items = RULES.map((r) => {
+        const li = document.createElement('li');
+        li.textContent = r[0];
+        list.appendChild(li);
+        return li;
+      });
+    }
+    items.forEach((li) => {
       const state = document.createElement('span');
-      label.textContent = r[0];
       state.className = 'sr-only';
-      li.append(label, state);
-      list.appendChild(li);
-      return li;
+      li.appendChild(state);
     });
     const update = () => items.forEach((li, i) => {
       const ok = RULES[i][1](input.value);
       li.classList.toggle('met', ok);
       li.lastChild.textContent = ok ? ' (met)' : ' (not met)';
     });
-    input.addEventListener('input', update);
-    update();
+    const strength = list.parentElement.querySelector('.strength');
+    const updateAll = () => {
+      update();
+      if (!strength) return;
+      const score = RULES.filter((rule) => rule[1](input.value)).length;
+      const fill = $('.strength-fill', strength);
+      const text = $('.strength-text', strength);
+      fill.style.width = (score * 20) + '%';
+      fill.style.backgroundColor = score === RULES.length ? '#27623b' : score >= 3 ? 'var(--color-secondary)' : '#b3261e';
+      text.textContent = score === 0 ? 'Strength: not set'
+        : score < 3 ? 'Strength: weak'
+          : score < RULES.length ? 'Strength: fair' : 'Strength: strong';
+    };
+    input.addEventListener('input', updateAll);
+    updateAll();
   }
 
   function bindToggles(root = document) {
@@ -166,18 +184,40 @@
     const nav = $('#mainNav');
     if (!nav) return;
     const s = getSession();
-    const add = (el) => nav.appendChild(el);
-    const link = (text, href) => { const a = document.createElement('a'); a.href = href; a.textContent = text; return a; };
+    const actions = $('#navAuthActions', nav) || nav;
+    const login = $('#navLoginLink', nav);
+    const logout = $('#navLogoutBtn', nav);
+    const addLink = (text, href, key) => {
+      if ($('[data-auth-nav="' + key + '"]', actions)) return;
+      const a = document.createElement('a');
+      a.href = href;
+      a.textContent = text;
+      a.className = 'btn-outline-brand text-decoration-none';
+      a.dataset.authNav = key;
+      actions.appendChild(a);
+    };
+
+    if (login) login.classList.toggle('d-none', Boolean(s));
+    if (logout) {
+      logout.classList.toggle('d-none', !s);
+      logout.addEventListener('click', () => { clearSession(); location.href = 'index.html'; });
+    }
+
     if (s && s.role === 'customer') {
-      add(link('My account', 'member_dashboard.html'));
-      const out = document.createElement('button');
-      out.type = 'button'; out.className = 'link'; out.textContent = 'Log out';
-      out.addEventListener('click', () => { clearSession(); location.href = 'index.html'; });
-      add(out);
+      addLink('My account', 'member_dashboard.html', 'account');
     } else if (s) {
-      add(link('Dashboard', 'admin_dashboard.html'));
-    } else {
-      add(link('Log in', 'login.html'));
+      addLink('Dashboard', 'admin_dashboard.html', 'dashboard');
+    } else if (!login) {
+      addLink('Log in', 'login.html', 'login');
+    }
+
+    if (s && !logout) {
+      const out = document.createElement('button');
+      out.type = 'button';
+      out.className = 'link';
+      out.textContent = 'Log out';
+      out.addEventListener('click', () => { clearSession(); location.href = 'index.html'; });
+      actions.appendChild(out);
     }
   }
 
@@ -188,7 +228,7 @@
     const login = $('#loginLink');
     if (login) login.href = withNext('login.html');
 
-    bindForm(form, { name: V.name, email: V.email, phone: V.phone, password: V.password, confirm: V.confirm }, (data) => {
+    bindForm(form, { name: V.name, fullName: V.name, email: V.email, phone: V.phone, password: V.password, confirm: V.confirm, confirmPassword: V.confirm }, (data) => {
       const email = data.email.trim().toLowerCase();
       const users = getUsers();
       if (users.some((u) => u.email === email)) {
@@ -197,7 +237,7 @@
         input.focus();
         return;
       }
-      const user = { name: data.name.trim(), email, phone: data.phone.trim(), password: data.password, role: 'customer', status: 'active' };
+      const user = { name: (data.name || data.fullName).trim(), email, phone: data.phone.trim(), password: data.password, role: 'customer', status: 'active' };
       users.push(user);
       if (!saveUsers(users)) { showAlert($('#formAlert'), 'We could not save your account. Please try again.', 'bad'); return; }
       setSession(user);
@@ -304,7 +344,11 @@
     $('#openPw').addEventListener('click', () => {
       pwForm.reset();
       $$('input', pwForm).forEach((i) => { i.type = 'password'; });
-      $$('.toggle-pw', pwForm).forEach((b) => { b.textContent = 'Show'; b.setAttribute('aria-pressed', 'false'); });
+      $$('.toggle-pw', pwForm).forEach((b) => {
+        b.textContent = 'Show';
+        b.setAttribute('aria-pressed', 'false');
+        b.setAttribute('aria-label', 'Show ' + (b.dataset.label || 'password'));
+      });
       pwForm.elements.newPassword.dispatchEvent(new Event('input'));
       pwDlg.showModal();
       pwForm.elements.current.focus();
