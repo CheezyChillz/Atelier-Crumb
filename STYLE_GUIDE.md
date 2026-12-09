@@ -1,4 +1,4 @@
-\# **Crumb & Co. — UI & Frontend Style Guide**
+\# **Atelier Crumb — UI & Frontend Style Guide**
 
 
 
@@ -40,7 +40,7 @@ Every `.html` screen should follow this base structure and load Google Fonts, Bo
 <head>
  <meta charset="UTF-8">
  <meta name="viewport" content="width=device-width, initial-scale=1.0">
- <title>Crumb & Co. | Artisan Bakery</title>
+ <title>Atelier Crumb | Artisan Bakery</title>
  <link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com)">
  <link rel="preconnect" href="[https://fonts.gstatic.com](https://fonts.gstatic.com)" crossorigin>
  <link href="[https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap](https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap)" rel="stylesheet">
