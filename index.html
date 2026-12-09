@@ -48,9 +48,14 @@
           <p>Small-batch pastries and drinks, baked fresh each morning.</p>
           <a id="browseMenuLink" class="editorial-hero-cta" href="#menuGrid">Browse Menu <span aria-hidden="true">&rarr;</span></a>
         </div>
-        <div class="editorial-hero-photo">
-          <img src="assets/images/classic_butter_croissant.jpg" alt="Golden, freshly baked butter croissant" fetchpriority="high">
-          <span class="editorial-hero-caption">From our morning oven</span>
+        <div id="heroShowcase" class="editorial-hero-photo" role="region" aria-roledescription="carousel" aria-label="Featured menu photos" tabindex="0">
+          <img id="heroShowcaseImage" src="assets/images/classic_butter_croissant.jpg" alt="Classic Butter Croissant" fetchpriority="high" draggable="false">
+          <button type="button" class="editorial-hero-control editorial-hero-previous" data-hero-step="-1" aria-label="Previous featured photo">&lsaquo;</button>
+          <button type="button" class="editorial-hero-control editorial-hero-next" data-hero-step="1" aria-label="Next featured photo">&rsaquo;</button>
+          <div class="editorial-hero-label" aria-live="polite" aria-atomic="true" aria-label="Classic Butter Croissant">
+            <span id="heroShowcaseName" class="editorial-hero-name">Classic Butter Croissant</span>
+          </div>
+          <div id="heroShowcaseDots" class="editorial-hero-dots" role="group" aria-label="Choose a featured photo"></div>
         </div>
       </section>
 

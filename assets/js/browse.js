@@ -68,6 +68,119 @@ const state = {
 
 let quickViewReturnFocus = null;
 
+function initializeHeroCarousel() {
+  const showcase = document.getElementById("heroShowcase");
+  const image = document.getElementById("heroShowcaseImage");
+  const name = document.getElementById("heroShowcaseName");
+  if (!showcase) return;
+  const label = showcase.querySelector(".editorial-hero-label");
+  const dots = document.getElementById("heroShowcaseDots");
+  if (!image || !name || !label || !dots) return;
+
+  const slides = MENU_ITEMS.map((item) => ({
+    name: item.name,
+    image: item.image
+  }));
+  let activeIndex = 0;
+  let changeTimer;
+  let autoSlideTimer;
+  let manuallyPaused = false;
+  let pointerStart = null;
+
+  const stopAutoAdvance = () => {
+    clearInterval(autoSlideTimer);
+    autoSlideTimer = null;
+  };
+  const startAutoAdvance = () => {
+    stopAutoAdvance();
+    if (manuallyPaused || document.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    autoSlideTimer = setInterval(() => showSlide(activeIndex + 1, false), 4500);
+  };
+
+  const updateDots = () => {
+    dots.querySelectorAll("button").forEach((dot, index) => {
+      const active = index === activeIndex;
+      dot.classList.toggle("is-active", active);
+      dot.setAttribute("aria-pressed", String(active));
+    });
+  };
+
+  const showSlide = (requestedIndex, manual = true) => {
+    if (manual) {
+      manuallyPaused = true;
+      stopAutoAdvance();
+    }
+    const nextIndex = (requestedIndex + slides.length) % slides.length;
+    if (nextIndex === activeIndex) return;
+    activeIndex = nextIndex;
+    const slide = slides[activeIndex];
+    showcase.classList.add("is-changing");
+    updateDots();
+    clearTimeout(changeTimer);
+    changeTimer = setTimeout(() => {
+      image.src = slide.image;
+      image.alt = slide.name;
+      name.textContent = slide.name;
+      label.setAttribute("aria-label", slide.name);
+      showcase.dataset.activeSlide = String(activeIndex);
+      showcase.classList.remove("is-changing");
+    }, 100);
+  };
+
+  slides.forEach((slide, index) => {
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.className = "editorial-hero-dot";
+    dot.setAttribute("aria-label", `Show ${slide.name}`);
+    dot.setAttribute("aria-pressed", "false");
+    dot.addEventListener("click", () => showSlide(index));
+    dots.appendChild(dot);
+  });
+  updateDots();
+
+  showcase.querySelectorAll("[data-hero-step]").forEach((button) => {
+    button.addEventListener("click", () => {
+      showSlide(activeIndex + Number(button.dataset.heroStep));
+    });
+  });
+
+  showcase.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      showSlide(activeIndex + (event.key === "ArrowRight" ? 1 : -1));
+    }
+  });
+
+  showcase.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary || event.target.closest("button")) return;
+    pointerStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    showcase.setPointerCapture(event.pointerId);
+  });
+  showcase.addEventListener("pointerup", (event) => {
+    if (!pointerStart || event.pointerId !== pointerStart.id) return;
+    const deltaX = event.clientX - pointerStart.x;
+    const deltaY = event.clientY - pointerStart.y;
+    pointerStart = null;
+    if (Math.abs(deltaX) < 40 || Math.abs(deltaX) < Math.abs(deltaY) * 1.2) return;
+    showSlide(activeIndex + (deltaX < 0 ? 1 : -1));
+  });
+  showcase.addEventListener("pointercancel", () => {
+    pointerStart = null;
+  });
+
+  showcase.addEventListener("mouseenter", stopAutoAdvance);
+  showcase.addEventListener("mouseleave", startAutoAdvance);
+  showcase.addEventListener("focusin", stopAutoAdvance);
+  showcase.addEventListener("focusout", (event) => {
+    if (!showcase.contains(event.relatedTarget)) startAutoAdvance();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopAutoAdvance();
+    else startAutoAdvance();
+  });
+  startAutoAdvance();
+}
+
 function getSelectedQty(item) {
   if (item.stock <= 0) return 0;
   const current = state.quantities[item.id] ?? 1;
@@ -528,6 +641,7 @@ function bindEvents() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  initializeHeroCarousel();
   syncNavbarAuthState();
   updateCartBadge();
   window.addEventListener("storage", (event) => {
