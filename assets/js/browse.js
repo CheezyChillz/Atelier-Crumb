@@ -94,6 +94,7 @@ function loadCart() {
 function saveCart(cart) {
   localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
   updateCartBadge(cart);
+  animateCartBadge();
 }
 
 function updateCartBadge(cart = loadCart()) {
@@ -101,6 +102,21 @@ function updateCartBadge(cart = loadCart()) {
   if (!badge) return;
   const totalQty = cart.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
   badge.textContent = String(totalQty);
+}
+
+function animateCartBadge() {
+  const badge = document.getElementById("navCartCount");
+  if (!badge || typeof badge.animate !== "function") return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  badge.animate(
+    [
+      { transform: "scale(1)" },
+      { transform: "scale(1.35)" },
+      { transform: "scale(1)" }
+    ],
+    { duration: 360, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)" }
+  );
 }
 
 function syncNavbarAuthState() {
@@ -354,6 +370,16 @@ function handleAddToCart(itemId, buttonEl) {
 }
 
 function bindEvents() {
+  const browseMenuLink = document.getElementById("browseMenuLink");
+  const menuGridTarget = document.getElementById("menuGrid");
+  if (browseMenuLink && menuGridTarget) {
+    browseMenuLink.addEventListener("click", (event) => {
+      event.preventDefault();
+      const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+      menuGridTarget.scrollIntoView({ behavior, block: "start" });
+    });
+  }
+
   const searchInput = document.getElementById("globalSearchInput");
   if (searchInput) {
     searchInput.addEventListener("input", (e) => {

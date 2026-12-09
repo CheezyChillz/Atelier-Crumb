@@ -11,27 +11,18 @@
   <link rel="stylesheet" href="assets/css/member.css">
   <title>My account | Atelier Crumb</title>
 </head>
-<body data-page="dashboard">
+<body data-page="member-dashboard">
 
-  <nav class="navbar navbar-expand-lg border-bottom bg-white sticky-top">
+  <nav class="navbar navbar-expand-lg sticky-top member-navbar">
     <div class="container">
       <a class="navbar-brand brand-font fw-bold fs-4 text-decoration-none" href="index.html">Atelier Crumb</a>
 
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-
-      <div class="collapse navbar-collapse" id="mainNav">
-        <form class="d-flex mx-auto my-2 my-lg-0" style="max-width: 380px; width: 100%;" role="search" onsubmit="return false;">
-          <input id="globalSearchInput" class="form-control form-control-brand" type="search" placeholder="Search pastries, beverages, seasonal..." aria-label="Search menu">
-        </form>
-
-        <div id="navAuthActions" class="d-flex align-items-center gap-2 ms-lg-3">
+      <div id="mainNav" class="ms-auto">
+        <div id="navAuthActions" class="member-dashboard-nav-actions d-flex align-items-center gap-2">
           <a id="navCartLink" href="cart.html" class="btn-outline-brand text-decoration-none">
             Cart (<span id="navCartCount">0</span>)
           </a>
-          <a id="navLoginLink" href="login.html" class="btn-brand text-decoration-none">Login</a>
-          <button id="navLogoutBtn" type="button" class="btn-outline-brand d-none">Log out</button>
+          <button id="navLogoutBtn" type="button" class="btn-outline-brand">Log out</button>
         </div>
       </div>
     </div>
@@ -40,8 +31,8 @@
 <main class="member-page">
   <div class="container">
     <header class="member-page-heading">
-      <h1 class="brand-font fw-bold">My account</h1>
-      <p class="mb-0">Your bakery visits, orders, and account details in one place.</p>
+      <h1 class="brand-font fw-bold">Profile</h1>
+      <p class="mb-0">Manage your details and see your order history in one place.</p>
     </header>
 
     <div id="dashStatus" class="member-status" role="status" aria-live="polite"></div>
@@ -56,7 +47,6 @@
       <div class="member-profile-actions">
         <button id="openEdit" type="button" class="btn btn-outline-brand">Edit profile</button>
         <button id="openPw" type="button" class="btn btn-outline-brand">Change password</button>
-        <button id="logoutBtn" type="button" class="btn btn-brand">Log out</button>
       </div>
     </section>
 
@@ -75,7 +65,6 @@
               <th scope="col">Date</th>
               <th scope="col" class="text-end">Total</th>
               <th scope="col">Status</th>
-              <th scope="col">Receipt</th>
             </tr>
           </thead>
           <tbody id="orderBody"></tbody>
@@ -129,6 +118,7 @@
         <div class="invalid-feedback" id="current-error"></div>
       </div>
     </div>
+    <p id="previewPasswordHint" class="member-preview-hint" hidden>Preview account password: <code>Demo1!</code></p>
     <div class="mb-3">
       <label for="newPassword" class="form-label">New password</label>
       <div class="input-group has-validation">

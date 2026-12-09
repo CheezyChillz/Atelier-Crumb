@@ -4,6 +4,19 @@
   padding: clamp(1.25rem, 3vw, 2.5rem) 0;
 }
 
+.member-navbar {
+  z-index: 1020;
+  background-color: rgba(250, 247, 242, 0.9);
+  border-bottom: 1px solid rgba(229, 221, 211, 0.9);
+  box-shadow: 0 6px 20px rgba(44, 36, 30, 0.06);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.member-navbar .navbar-toggler {
+  transition: transform 140ms ease, box-shadow 150ms ease-in-out;
+}
+
 .auth-shell {
   display: grid;
   grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
@@ -120,6 +133,7 @@
   min-width: 0;
   min-height: 44px;
   font-family: var(--font-body);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
 }
 
 .auth-panel .form-control-brand::placeholder {
@@ -141,6 +155,17 @@
   z-index: 3;
 }
 
+.auth-panel .form-control-brand:focus,
+.member-dialog-form .form-control-brand:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(139, 69, 19, 0.14);
+}
+
+.auth-panel .form-control-brand[aria-invalid="true"]:focus,
+.member-dialog-form .form-control-brand[aria-invalid="true"]:focus {
+  border-color: #b3261e;
+}
+
 .auth-panel input[aria-invalid="true"] {
   border-color: #b3261e;
 }
@@ -152,6 +177,46 @@
 .auth-panel .invalid-feedback {
   color: #b3261e;
   font-size: 0.82rem;
+}
+
+.validation-shake {
+  animation: auth-validation-shake 340ms ease-in-out;
+}
+
+@keyframes auth-validation-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+.auth-page .btn-brand,
+.member-dialog-form .btn-brand {
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 140ms ease;
+}
+
+.auth-page .btn-brand:hover:not(:disabled),
+.member-dialog-form .btn-brand:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 12px rgba(44, 36, 30, 0.14);
+}
+
+.auth-page .btn-brand:active:not(:disabled),
+.member-dialog-form .btn-brand:active:not(:disabled),
+.auth-page .toggle-pw:active,
+.member-dialog-form .toggle-pw:active {
+  transform: scale(0.98);
+}
+
+.auth-page .toggle-pw,
+.member-dialog-form .toggle-pw {
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 140ms ease;
+}
+
+.auth-page .toggle-pw:hover,
+.member-dialog-form .toggle-pw:hover {
+  color: var(--color-primary-hover);
+  background: #f3e8dc;
+  border-color: var(--color-secondary);
 }
 
 .strength {
@@ -202,22 +267,37 @@
   gap: 0.4rem;
   min-width: 0;
   color: var(--color-text-muted);
+  transition: color 200ms ease, transform 200ms ease;
 }
 
 .auth-panel .rules li::before {
+  display: inline-grid;
   flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+  place-items: center;
   content: "\25CB";
   color: #a5968a;
+  transition: color 200ms ease, background-color 200ms ease;
 }
 
-.auth-panel .rules li.met {
+.auth-panel .rules li.met,
+.auth-panel .rules li.valid {
   color: #27623b;
+  transform: translateX(2px);
 }
 
-.auth-panel .rules li.met::before {
+.auth-panel .rules li.met::before,
+.auth-panel .rules li.valid::before {
   content: "\2713";
   color: #27623b;
   font-weight: 700;
+  animation: password-rule-check 220ms ease-out;
+}
+
+@keyframes password-rule-check {
+  from { opacity: 0.6; transform: scale(0.7); }
+  to { opacity: 1; transform: scale(1); }
 }
 
 .auth-panel .sr-only {
@@ -332,6 +412,32 @@
   padding: clamp(1.5rem, 3vw, 3rem) 0;
 }
 
+.member-dashboard-nav-actions .btn-outline-brand {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, transform 120ms ease;
+}
+
+.member-dashboard-nav-actions .btn-outline-brand:hover {
+  background: #f3e8dc;
+  border-color: var(--color-secondary);
+}
+
+.member-dashboard-nav-actions .btn-outline-brand:active,
+.member-profile-actions .btn:active {
+  transform: scale(0.98);
+}
+
+.member-page .app-card {
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(44, 36, 30, 0.09);
+}
+
 .member-page-heading {
   margin-bottom: 1.5rem;
 }
@@ -339,6 +445,7 @@
 .member-page-heading h1 {
   margin-bottom: 0.4rem;
   font-size: clamp(2rem, 4vw, 2.8rem);
+  font-family: var(--font-heading);
 }
 
 .member-page-heading p,
@@ -370,10 +477,12 @@
 }
 
 .member-profile-card {
-  display: flex;
+  display: grid;
+  grid-template-columns: 4.25rem minmax(0, 1fr);
   align-items: center;
   gap: 1.25rem;
   margin-bottom: 1.5rem;
+  background: linear-gradient(125deg, var(--color-surface), #fffdfa);
 }
 
 .member-avatar {
@@ -407,10 +516,14 @@
 
 .member-profile-actions {
   display: flex;
-  flex: 0 1 auto;
+  grid-column: 1 / -1;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 0.5rem;
+}
+
+.member-profile-actions .btn {
+  min-height: 42px;
 }
 
 .member-orders-card {
@@ -425,11 +538,12 @@
 
 .member-section-heading h2 {
   font-size: 1.65rem;
+  font-family: var(--font-heading);
 }
 
 .member-table-wrap {
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: 12px;
 }
 
 .member-table-wrap .table {
@@ -453,6 +567,35 @@
   border-radius: var(--radius-pill);
   font-size: 0.75rem;
   font-weight: 600;
+}
+
+.member-table-wrap .member-order-badge {
+  border: 1px solid transparent;
+}
+
+.member-table-wrap .member-order-ready {
+  color: #8a4d0f;
+  background: #fff3d6;
+  border-color: #f0d7a5;
+}
+
+.member-table-wrap .member-order-collected {
+  color: #27623b;
+  background: #e6f4ea;
+  border-color: #c1dfc9;
+}
+
+.member-table-wrap .member-order-cancelled {
+  color: #8f211b;
+  background: #fce8e6;
+  border-color: #efc1bd;
+}
+
+.member-order-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
 }
 
 .member-table-wrap .btn.ghost.small {
@@ -513,6 +656,17 @@
   font-size: 0.78rem;
 }
 
+.member-preview-hint {
+  margin: -0.5rem 0 1rem;
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+}
+
+.member-preview-hint code {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
 .member-dialog-form .form-label {
   margin-bottom: 0.45rem;
   font-size: 0.9rem;
@@ -553,12 +707,7 @@
     align-items: flex-start;
   }
 
-  .member-profile-card {
-    flex-wrap: wrap;
-  }
-
   .member-profile-actions {
-    flex-basis: 100%;
     justify-content: flex-start;
   }
 
@@ -621,11 +770,49 @@
     column-gap: 0.65rem;
     font-size: 0.73rem;
   }
+
+  .member-page {
+    padding: 1.25rem 0 2rem;
+  }
+
+  .member-profile-card,
+  .member-orders-card {
+    padding: 1.25rem !important;
+  }
+
+  .member-profile-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .member-section-heading h2 {
+    font-size: 1.45rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .strength-fill,
-  .demo-pill {
+  .member-dashboard-nav-actions .btn-outline-brand,
+  .member-profile-actions .btn {
     transition: none;
+  }
+
+  .strength-fill,
+  .demo-pill,
+  .auth-page .btn-brand,
+  .member-dialog-form .btn-brand,
+  .auth-page .toggle-pw,
+  .member-dialog-form .toggle-pw,
+  .auth-panel .form-control-brand,
+  .member-dialog-form .form-control-brand,
+  .auth-panel .rules li,
+  .auth-panel .rules li::before {
+    transition: none;
+  }
+
+  .validation-shake,
+  .auth-panel .rules li.met::before,
+  .auth-panel .rules li.valid::before {
+    animation: none;
   }
 }

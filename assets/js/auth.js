@@ -15,6 +15,14 @@
 
   const USERS_KEY = 'ac_users';
   const SESSION_KEY = 'ac_session';
+  const CART_KEY = 'crumb_cart_v1';
+  const PREVIEW_MEMBER_PASSWORD = 'Demo1!';
+  const PREVIEW_MEMBER = {
+    name: 'Victoria Ngui',
+    email: 'victoria@ateliercrumb.test',
+    phone: '012-3456789',
+    role: 'customer'
+  };
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -43,13 +51,33 @@
   const saveUsers = (users) => write(localStorage, USERS_KEY, users);
   const getSession = () => read(sessionStorage, SESSION_KEY, null);
   const setSession = (u) => write(sessionStorage, SESSION_KEY, { name: u.name, email: u.email, phone: u.phone, role: u.role });
-  const clearSession = () => { try { sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* ignore */ } };
+  const clearSession = () => {
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* ignore */ }
+    try { localStorage.removeItem(SESSION_KEY); } catch (e) { /* ignore */ }
+  };
+
+  function getPreviewMember() {
+    const users = getUsers();
+    let member = users.find((user) => user.email === PREVIEW_MEMBER.email);
+    if (!member) {
+      member = { ...PREVIEW_MEMBER, password: PREVIEW_MEMBER_PASSWORD, status: 'active' };
+      users.push(member);
+      saveUsers(users);
+    }
+    return member;
+  }
+
+  function prepareDashboardSession(page) {
+    if (page !== 'member-dashboard' && page !== 'dashboard') return;
+    const session = getSession() || read(localStorage, SESSION_KEY, null);
+    setSession(session || getPreviewMember());
+  }
 
   /* Sample orders for the dashboard table (BACKEND SWAP: fetch the member's orders) */
   const SAMPLE_ORDERS = [
-    { no: '0003', date: '2026-12-05', total: 24.5, status: 'Ready for Pick-up' },
+    { no: '0001', date: '2026-11-28', total: 12.9, status: 'Collected' },
     { no: '0002', date: '2026-12-02', total: 18.0, status: 'Collected' },
-    { no: '0001', date: '2026-11-28', total: 12.9, status: 'Collected' }
+    { no: '0003', date: '2026-12-05', total: 24.5, status: 'Ready' }
   ];
 
   /* ---------- validation ---------- */
@@ -82,9 +110,25 @@
   /* ---------- UI helpers ---------- */
   function setError(input, msg) {
     const box = document.getElementById(input.id + '-error');
+    const shouldShake = Boolean(msg) && (
+      input.getAttribute('aria-invalid') !== 'true' || (box && box.textContent !== msg)
+    );
     if (box) box.textContent = msg;
-    if (msg) { input.setAttribute('aria-invalid', 'true'); if (box) input.setAttribute('aria-describedby', box.id); }
-    else { input.removeAttribute('aria-invalid'); input.removeAttribute('aria-describedby'); }
+    if (msg) {
+      input.setAttribute('aria-invalid', 'true');
+      if (box) input.setAttribute('aria-describedby', box.id);
+      if (shouldShake) triggerValidationShake(input);
+    } else {
+      input.removeAttribute('aria-invalid');
+      input.removeAttribute('aria-describedby');
+      input.classList.remove('validation-shake');
+    }
+  }
+  function triggerValidationShake(el) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    el.classList.remove('validation-shake');
+    void el.offsetWidth;
+    el.classList.add('validation-shake');
   }
   function clearErrors(form) {
     $$('input', form).forEach((i) => setError(i, ''));
@@ -94,6 +138,8 @@
     if (!el) return;
     el.textContent = msg;
     el.className = 'form-alert ' + (msg ? kind : '');
+    if (msg && kind === 'bad') triggerValidationShake(el);
+    else el.classList.remove('validation-shake');
   }
 
   /* Validate on blur, then live; keep every value the user typed (NFR-14). */
@@ -139,6 +185,7 @@
     const update = () => items.forEach((li, i) => {
       const ok = RULES[i][1](input.value);
       li.classList.toggle('met', ok);
+      li.classList.toggle('valid', ok);
       li.lastChild.textContent = ok ? ' (met)' : ' (not met)';
     });
     const strength = list.parentElement.querySelector('.strength');
@@ -184,9 +231,19 @@
     const nav = $('#mainNav');
     if (!nav) return;
     const s = getSession();
+    const isDashboard = document.body.dataset.page === 'member-dashboard' || document.body.dataset.page === 'dashboard';
     const actions = $('#navAuthActions', nav) || nav;
     const login = $('#navLoginLink', nav);
     const logout = $('#navLogoutBtn', nav);
+    const cartCount = $('#navCartCount', nav);
+    const updateCartCount = () => {
+      if (!cartCount) return;
+      const cart = read(localStorage, CART_KEY, []);
+      const count = Array.isArray(cart)
+        ? cart.reduce((total, item) => total + (Number(item && item.qty) || 0), 0)
+        : 0;
+      cartCount.textContent = String(count);
+    };
     const addLink = (text, href, key) => {
       if ($('[data-auth-nav="' + key + '"]', actions)) return;
       const a = document.createElement('a');
@@ -197,21 +254,29 @@
       actions.appendChild(a);
     };
 
+    updateCartCount();
+    window.addEventListener('storage', (event) => {
+      if (event.key === CART_KEY) updateCartCount();
+    });
+
     if (login) login.classList.toggle('d-none', Boolean(s));
     if (logout) {
       logout.classList.toggle('d-none', !s);
-      logout.addEventListener('click', () => { clearSession(); location.href = 'index.html'; });
+      logout.addEventListener('click', () => {
+        clearSession();
+        location.href = isDashboard ? 'login.html' : 'index.html';
+      });
     }
 
     if (s && s.role === 'customer') {
-      addLink('My account', 'member_dashboard.html', 'account');
-    } else if (s) {
+      if (!isDashboard) addLink('My account', 'member_dashboard.html', 'account');
+    } else if (s && !isDashboard) {
       addLink('Dashboard', 'admin_dashboard.html', 'dashboard');
     } else if (!login) {
       addLink('Log in', 'login.html', 'login');
     }
 
-    if (s && !logout) {
+    if (s && !logout && !isDashboard) {
       const out = document.createElement('button');
       out.type = 'button';
       out.className = 'link';
@@ -297,11 +362,18 @@
 
   /* ---------- page: member dashboard ---------- */
   function initDashboard() {
-    const s = getSession();
+    const s = getSession() || PREVIEW_MEMBER;
+    if (!getSession()) setSession(s);
     if (!s || s.role !== 'customer') { location.replace('login.html'); return; }
 
     const status = $('#dashStatus');
     const money = (n) => 'RM ' + Number(n).toFixed(2);
+    const previewHint = $('#previewPasswordHint');
+    if (previewHint) {
+      const users = read(localStorage, USERS_KEY, []);
+      const previewUser = Array.isArray(users) && users.find((user) => user.email === PREVIEW_MEMBER.email);
+      previewHint.hidden = !previewUser || previewUser.password !== PREVIEW_MEMBER_PASSWORD;
+    }
 
     function renderProfile() {
       const cur = getSession();
@@ -328,13 +400,23 @@
         cell('Date', o.date);
         cell('Total', money(o.total), 'num');
         const badge = document.createElement('span');
-        badge.className = 'badge'; badge.textContent = o.status;
-        cell('Status', badge);
+        badge.className = 'badge member-order-badge';
+        const orderStatus = o.status.toLowerCase();
+        if (orderStatus.includes('ready')) badge.classList.add('member-order-ready');
+        else if (orderStatus.includes('collected')) badge.classList.add('member-order-collected');
+        else if (orderStatus.includes('cancel')) badge.classList.add('member-order-cancelled');
+        badge.textContent = o.status;
         const a = document.createElement('a');
         a.className = 'btn ghost small'; a.href = 'receipt.html?order=' + encodeURIComponent(o.no);
         a.textContent = 'View receipt';
         a.setAttribute('aria-label', 'View receipt for order ' + o.no);
-        cell('Receipt', a);
+        const statusCell = document.createElement('td');
+        statusCell.dataset.label = 'Status';
+        const statusContent = document.createElement('div');
+        statusContent.className = 'member-order-status';
+        statusContent.append(badge, a);
+        statusCell.appendChild(statusContent);
+        tr.appendChild(statusCell);
         body.appendChild(tr);
       });
     }
@@ -356,7 +438,13 @@
       const cur = getSession();
       const users = getUsers();
       const u = users.find((x) => x.email === cur.email);
-      if (u) { u.name = data.name.trim(); u.phone = data.phone.trim(); saveUsers(users); setSession(u); }
+      const updated = { ...cur, name: data.name.trim(), phone: data.phone.trim() };
+      if (u) {
+        u.name = updated.name;
+        u.phone = updated.phone;
+        saveUsers(users);
+      }
+      setSession(u || updated);
       editDlg.close(); renderProfile(); flash('Profile updated.');
     });
 
@@ -385,10 +473,12 @@
         return;
       }
       u.password = data.newPassword; saveUsers(users);
+      if (previewHint) previewHint.hidden = true;
       pwDlg.close(); flash('Password changed.');
     });
 
-    $('#logoutBtn').addEventListener('click', () => { clearSession(); location.href = 'index.html'; });
+    const logout = $('#logoutBtn');
+    if (logout) logout.addEventListener('click', () => { clearSession(); location.href = 'login.html'; });
 
     renderProfile();
     renderOrders();
@@ -396,12 +486,13 @@
 
   /* ---------- boot ---------- */
   document.addEventListener('DOMContentLoaded', () => {
+    const page = document.body.dataset.page;
+    prepareDashboardSession(page);
     initNav();
     bindToggles();
-    const page = document.body.dataset.page;
     if (page === 'register') initRegister();
     else if (page === 'login') initLogin();
     else if (page === 'forgot') initForgot();
-    else if (page === 'dashboard') initDashboard();
+    else if (page === 'dashboard' || page === 'member-dashboard') initDashboard();
   });
 })();
