@@ -282,14 +282,15 @@ function renderMenu() {
 }
 
 function showFeedback(message) {
-  const alertEl = document.getElementById("browseFeedback");
-  if (!alertEl) return;
-  alertEl.textContent = message;
-  alertEl.classList.remove("d-none");
+  const toast = document.getElementById("cartToast");
+  if (!toast) return;
+
   clearTimeout(showFeedback._timer);
+  toast.textContent = message;
+  toast.classList.add("is-visible");
   showFeedback._timer = setTimeout(() => {
-    alertEl.classList.add("d-none");
-  }, 2200);
+    toast.classList.remove("is-visible");
+  }, 2500);
 }
 
 function animateAddToCart(itemId, buttonEl) {
