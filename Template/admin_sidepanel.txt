@@ -1,24 +1,48 @@
-<div class="admin-wrapper d-flex min-vh-100">
-  <aside class="admin-sidebar p-3 d-flex flex-column justify-content-between">
-    <div>
-      <div class="mb-4">
-        <a href="index.html" class="brand-logo text-decoration-none d-block">Atelier Crumb</a>
-        <span class="small text-muted">Bakery Admin</span>
+<div class="admin-wrapper">
+  <!-- Sidebar: adapted from the w3schools W3.CSS Analytics template (user card + menu) -->
+  <aside id="adminSidebar" class="admin-sidebar" aria-label="Admin navigation">
+    <div class="admin-sidebar-inner">
+      <a href="index.html" class="brand-logo admin-brand">Atelier Crumb</a>
+      <span class="admin-brand-sub">Bakery Admin</span>
+
+      <div class="admin-user">
+        <div id="sidebarAvatar" class="admin-avatar" aria-hidden="true"></div>
+        <div>
+          <div class="admin-user-hello">Welcome,</div>
+          <strong id="sidebarUserName">Team member</strong>
+          <div id="sidebarUserRole" class="admin-user-role"></div>
+        </div>
       </div>
 
-      <nav class="nav flex-column gap-1">
-        <a class="nav-link admin-nav-link" href="admin_dashboard.html">Dashboard</a>
-        <a class="nav-link admin-nav-link" href="admin_manage.html">Manage Menu &amp; Orders</a>
-        <a class="nav-link admin-nav-link" href="index.html">View Storefront</a>
+      <nav class="admin-nav">
+        <span class="admin-nav-label">Dashboard</span>
+        <a class="admin-nav-link" href="admin_dashboard.html#overview">Overview</a>
+        <a class="admin-nav-link" href="admin_dashboard.html#queue">Order queue</a>
+        <a class="admin-nav-link" href="admin_dashboard.html#baking">Baking plan</a>
+        <a class="admin-nav-link" href="admin_dashboard.html#sales" data-role="admin">Sales &amp; reports</a>
+        <span class="admin-nav-label" data-role="admin">Manage</span>
+        <a class="admin-nav-link" href="admin_manage.html#menu" data-role="admin">Menu items</a>
+        <a class="admin-nav-link" href="admin_manage.html#accounts" data-role="admin">Accounts</a>
+        <span class="admin-nav-label">Shop</span>
+        <a class="admin-nav-link" href="index.html">View storefront</a>
       </nav>
     </div>
-
-    <div class="pt-3 border-top">
-      <a href="login.html" class="btn btn-outline-brand w-100 btn-sm">Sign Out</a>
+    <div class="admin-sidebar-foot">
+      <a href="login.html" class="btn btn-outline-light btn-sm w-100" data-signout>Sign out</a>
     </div>
   </aside>
 
-  <main class="flex-grow-1 p-4">
-    <!-- Admin page content goes here -->
-  </main>
+  <div class="admin-main">
+    <header class="admin-topbar">
+      <button id="sidebarToggle" class="admin-menu-btn" type="button" aria-controls="adminSidebar" aria-expanded="false">
+        <span aria-hidden="true">&#9776;</span><span class="visually-hidden">Open menu</span>
+      </button>
+      <h1 class="admin-title">Page title</h1>
+    </header>
+    <main id="adminMain" class="admin-content" tabindex="-1">
+      <!-- Admin page content goes here -->
+    </main>
+  </div>
 </div>
+
+<!-- Needs: assets/css/admin.css, assets/js/admin-data.js. Links with data-role="admin" are removed for staff. -->
