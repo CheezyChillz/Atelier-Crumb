@@ -17,6 +17,25 @@
   transition: transform 140ms ease, box-shadow 150ms ease-in-out;
 }
 
+.auth-brand-logo {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  mix-blend-mode: multiply;
+}
+
+.auth-brand-logo img {
+  display: block;
+  width: auto;
+  max-height: 145px;
+  object-fit: contain;
+  margin: 0 auto 16px;
+  mix-blend-mode: multiply;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
 .auth-shell {
   display: grid;
   grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);

@@ -624,6 +624,62 @@ h1, h2, h3, .brand-font {
   transition: transform 0.14s ease, box-shadow 0.15s ease-in-out;
 }
 
+.navbar-brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-right: 1rem;
+  padding-block: 0.2rem;
+  color: #241811;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.navbar-brand-logo:hover {
+  color: #241811;
+}
+
+.navbar-logo-mark {
+  display: block;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  object-fit: cover;
+  object-position: center 22%;
+  border-radius: 50%;
+  mix-blend-mode: multiply;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.brand-lockup-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.brand-lockup-title {
+  color: #241811;
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.brand-lockup-tagline {
+  margin-top: 2px;
+  color: #6e5849;
+  font-family: var(--font-heading);
+  font-size: 0.78rem;
+  font-style: italic;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+}
+
 #navCartCount {
   display: inline-block;
   transform-origin: center;
