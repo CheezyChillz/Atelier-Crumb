@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Menu &amp; Accounts | Atelier Crumb Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/admin.css">
+</head>
+<body data-page="admin-manage" class="admin-body">
+<a class="admin-skip" href="#adminMain">Skip to content</a>
+
+<div class="admin-wrapper">
+  <aside id="adminSidebar" class="admin-sidebar" aria-label="Admin navigation">
+    <div class="admin-sidebar-inner">
+      <a href="index.html" class="brand-logo admin-brand">Atelier Crumb</a>
+      <span class="admin-brand-sub">Bakery Admin</span>
+
+      <div class="admin-user">
+        <div id="sidebarAvatar" class="admin-avatar" aria-hidden="true"></div>
+        <div>
+          <div class="admin-user-hello">Welcome,</div>
+          <strong id="sidebarUserName">Team member</strong>
+          <div id="sidebarUserRole" class="admin-user-role"></div>
+        </div>
+      </div>
+
+      <nav class="admin-nav">
+        <span class="admin-nav-label">Dashboard</span>
+        <a class="admin-nav-link" href="admin_dashboard.html#overview">Overview</a>
+        <a class="admin-nav-link" href="admin_dashboard.html#queue">Order queue</a>
+        <a class="admin-nav-link" href="admin_dashboard.html#baking">Baking plan</a>
+        <a class="admin-nav-link" href="admin_dashboard.html#sales" data-role="admin">Sales &amp; reports</a>
+        <span class="admin-nav-label" data-role="admin">Manage</span>
+        <a class="admin-nav-link" href="admin_manage.html#menu" data-role="admin">Menu items</a>
+        <a class="admin-nav-link" href="admin_manage.html#accounts" data-role="admin">Accounts</a>
+        <span class="admin-nav-label">Shop</span>
+        <a class="admin-nav-link" href="index.html">View storefront</a>
+      </nav>
+    </div>
+    <div class="admin-sidebar-foot">
+      <a href="login.html" class="btn btn-outline-light btn-sm w-100" data-signout>Sign out</a>
+    </div>
+  </aside>
+
+  <div class="admin-main">
+    <header class="admin-topbar">
+      <button id="sidebarToggle" class="admin-menu-btn" type="button" aria-controls="adminSidebar" aria-expanded="false">
+        <span aria-hidden="true">☰</span><span class="visually-hidden">Open menu</span>
+      </button>
+      <h1 class="admin-title">Menu &amp; Accounts</h1>
+    </header>
+
+    <main id="adminMain" class="admin-content" tabindex="-1">
+
+      <!-- UI-08: Menu management (FR-04.5) -->
+      <section id="menu" class="admin-section app-card admin-panel" aria-labelledby="menuHeading">
+        <div class="panel-head">
+          <div>
+            <h2 id="menuHeading" class="panel-title">Menu items</h2>
+            <p class="panel-sub">Add, edit, hide or remove items. Hidden items stay in past orders but are not shown to customers.</p>
+          </div>
+          <button type="button" id="addItem" class="btn btn-brand btn-sm">+ Add item</button>
+        </div>
+
+        <div class="filter-row">
+          <div class="flex-grow-1" style="max-width:320px">
+            <label for="menuSearch" class="visually-hidden">Search menu items</label>
+            <input type="search" id="menuSearch" class="form-control form-control-sm" placeholder="Search by name...">
+          </div>
+          <div class="chip-group" role="group" aria-label="Filter by category">
+            <button type="button" class="chip-btn active" data-cat="All">All</button>
+            <button type="button" class="chip-btn" data-cat="Pastries">Pastries</button>
+            <button type="button" class="chip-btn" data-cat="Beverages">Beverages</button>
+            <button type="button" class="chip-btn" data-cat="Seasonal">Seasonal</button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table admin-table align-middle mb-0">
+            <thead>
+              <tr>
+                <th scope="col">Item</th>
+                <th scope="col">Category</th>
+                <th scope="col" class="text-end">Price</th>
+                <th scope="col" class="text-end">Stock</th>
+                <th scope="col">Status</th>
+                <th scope="col" class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="menuBody"></tbody>
+          </table>
+        </div>
+        <p id="menuEmpty" class="empty-note" hidden>No items match your search.</p>
+      </section>
+
+      <!-- UI-08: Account management (FR-04.6) -->
+      <section id="accounts" class="admin-section app-card admin-panel" aria-labelledby="accountsHeading">
+        <div class="panel-head">
+          <div>
+            <h2 id="accountsHeading" class="panel-title">Accounts</h2>
+            <p class="panel-sub">Deactivated accounts cannot log in. Their past orders are kept.</p>
+          </div>
+          <button type="button" id="addStaff" class="btn btn-brand btn-sm">+ Add staff account</button>
+        </div>
+
+        <ul class="nav nav-tabs admin-tabs" role="tablist">
+          <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="tabCustomers" data-bs-toggle="tab" data-bs-target="#paneCustomers" type="button" role="tab" aria-controls="paneCustomers" aria-selected="true">Customers <span id="countCustomers" class="tab-count"></span></button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tabStaff" data-bs-toggle="tab" data-bs-target="#paneStaff" type="button" role="tab" aria-controls="paneStaff" aria-selected="false">Staff &amp; admin <span id="countStaff" class="tab-count"></span></button>
+          </li>
+        </ul>
+        <div class="tab-content">
+          <div class="tab-pane fade show active" id="paneCustomers" role="tabpanel" aria-labelledby="tabCustomers" tabindex="0">
+            <div class="table-responsive">
+              <table class="table admin-table align-middle mb-0">
+                <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Phone</th><th scope="col" class="text-end">Orders</th><th scope="col">Status</th><th scope="col" class="text-end">Action</th></tr></thead>
+                <tbody id="customerBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="tab-pane fade" id="paneStaff" role="tabpanel" aria-labelledby="tabStaff" tabindex="0">
+            <div class="table-responsive">
+              <table class="table admin-table align-middle mb-0">
+                <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Phone</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col" class="text-end">Action</th></tr></thead>
+                <tbody id="staffBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Add / edit menu item -->
+<div class="modal fade" id="itemModal" tabindex="-1" aria-labelledby="itemModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <form class="modal-content" id="itemForm" novalidate>
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="itemModalTitle">Add menu item</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" name="id">
+        <div class="row g-3">
+          <div class="col-md-8">
+            <div class="mb-3">
+              <label for="itemName" class="form-label">Item name</label>
+              <input type="text" id="itemName" name="name" class="form-control" maxlength="60" required>
+              <div id="itemName-error" class="field-error"></div>
+            </div>
+            <div class="row g-3">
+              <div class="col-sm-4">
+                <label for="itemCategory" class="form-label">Category</label>
+                <select id="itemCategory" name="category" class="form-select">
+                  <option>Pastries</option><option>Beverages</option><option>Seasonal</option>
+                </select>
+              </div>
+              <div class="col-sm-4">
+                <label for="itemPrice" class="form-label">Price (RM)</label>
+                <input type="number" id="itemPrice" name="price" class="form-control" min="0.5" max="999" step="0.1" inputmode="decimal" required>
+                <div id="itemPrice-error" class="field-error"></div>
+              </div>
+              <div class="col-sm-4">
+                <label for="itemStock" class="form-label">Stock</label>
+                <input type="number" id="itemStock" name="stock" class="form-control" min="0" max="9999" step="1" inputmode="numeric" required>
+                <div id="itemStock-error" class="field-error"></div>
+              </div>
+            </div>
+            <div class="mt-3">
+              <label for="itemDesc" class="form-label">Description</label>
+              <textarea id="itemDesc" name="description" class="form-control" rows="3" maxlength="240"></textarea>
+              <div class="form-text"><span id="descCount">0</span> / 240 characters</div>
+            </div>
+            <div class="form-check form-switch mt-3">
+              <input class="form-check-input" type="checkbox" role="switch" id="itemAvailable" name="available" checked>
+              <label class="form-check-label" for="itemAvailable">Show this item on the menu</label>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <label for="itemImage" class="form-label">Image</label>
+            <div class="img-preview"><img id="imgPreview" alt="Preview of the item image" hidden><span id="imgPlaceholder">No image yet</span></div>
+            <input type="file" id="itemImage" class="form-control form-control-sm mt-2" accept="image/jpeg,image/png,image/webp">
+            <div class="form-text">JPG, PNG or WebP, up to 1 MB.</div>
+            <div id="itemImage-error" class="field-error"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-brand" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-brand">Save item</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Delete confirm -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="deleteTitle">Remove item?</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-2"><strong id="deleteName"></strong> will be removed from the menu.</p>
+        <p class="small text-muted mb-0">Past orders keep their item names and prices. To take it off the menu for now, use <em>Hide</em> instead.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-brand" data-bs-dismiss="modal">Keep it</button>
+        <button type="button" class="btn btn-danger" id="confirmDelete">Remove</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add staff account -->
+<div class="modal fade" id="staffModal" tabindex="-1" aria-labelledby="staffTitle" aria-hidden="true">
+  <div class="modal-dialog">
+    <form class="modal-content" id="staffForm" novalidate>
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="staffTitle">Add staff account</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label for="staffName" class="form-label">Full name</label>
+          <input type="text" id="staffName" name="name" class="form-control" autocomplete="off" required>
+          <div id="staffName-error" class="field-error"></div>
+        </div>
+        <div class="mb-3">
+          <label for="staffEmail" class="form-label">Email</label>
+          <input type="email" id="staffEmail" name="email" class="form-control" autocomplete="off" required>
+          <div id="staffEmail-error" class="field-error"></div>
+        </div>
+        <div class="mb-3">
+          <label for="staffPhone" class="form-label">Phone</label>
+          <input type="tel" id="staffPhone" name="phone" class="form-control" placeholder="019-1234567" autocomplete="off" required>
+          <div id="staffPhone-error" class="field-error"></div>
+        </div>
+        <div class="mb-1">
+          <label for="staffPassword" class="form-label">Temporary password</label>
+          <div class="input-group">
+            <input type="password" id="staffPassword" name="password" class="form-control" autocomplete="new-password" required>
+            <button type="button" class="btn btn-outline-secondary" id="toggleStaffPw" aria-pressed="false" aria-label="Show password">Show</button>
+          </div>
+          <div id="staffPassword-error" class="field-error"></div>
+          <div class="form-text">6 to 8 characters, with an uppercase letter, a number and a special character, and no spaces.</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-brand" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-brand">Create account</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="assets/js/admin-data.js"></script>
+<script src="assets/js/admin-manage.js"></script>
+</body>
+</html>

@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard | Atelier Crumb Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/admin.css">
+</head>
+<body data-page="admin-dashboard" class="admin-body">
+<a class="admin-skip" href="#adminMain">Skip to content</a>
+
+<div class="admin-wrapper">
+  <!-- Sidebar: adapted from the w3schools W3.CSS Analytics template (user card + menu) -->
+  <aside id="adminSidebar" class="admin-sidebar" aria-label="Admin navigation">
+    <div class="admin-sidebar-inner">
+      <a href="index.html" class="brand-logo admin-brand">Atelier Crumb</a>
+      <span class="admin-brand-sub">Bakery Admin</span>
+
+      <div class="admin-user">
+        <div id="sidebarAvatar" class="admin-avatar" aria-hidden="true"></div>
+        <div>
+          <div class="admin-user-hello">Welcome,</div>
+          <strong id="sidebarUserName">Team member</strong>
+          <div id="sidebarUserRole" class="admin-user-role"></div>
+        </div>
+      </div>
+
+      <nav class="admin-nav">
+        <span class="admin-nav-label">Dashboard</span>
+        <a class="admin-nav-link" href="admin_dashboard.html#overview">Overview</a>
+        <a class="admin-nav-link" href="admin_dashboard.html#queue">Order queue</a>
+        <a class="admin-nav-link" href="admin_dashboard.html#baking">Baking plan</a>
+        <a class="admin-nav-link" href="admin_dashboard.html#sales" data-role="admin">Sales &amp; reports</a>
+        <span class="admin-nav-label" data-role="admin">Manage</span>
+        <a class="admin-nav-link" href="admin_manage.html#menu" data-role="admin">Menu items</a>
+        <a class="admin-nav-link" href="admin_manage.html#accounts" data-role="admin">Accounts</a>
+        <span class="admin-nav-label">Shop</span>
+        <a class="admin-nav-link" href="index.html">View storefront</a>
+      </nav>
+    </div>
+    <div class="admin-sidebar-foot">
+      <a href="login.html" class="btn btn-outline-light btn-sm w-100" data-signout>Sign out</a>
+    </div>
+  </aside>
+
+  <div class="admin-main">
+    <header class="admin-topbar">
+      <button id="sidebarToggle" class="admin-menu-btn" type="button" aria-controls="adminSidebar" aria-expanded="false">
+        <span aria-hidden="true">☰</span><span class="visually-hidden">Open menu</span>
+      </button>
+      <h1 class="admin-title">My Dashboard</h1>
+      <span id="todayLabel" class="admin-today"></span>
+    </header>
+
+    <main id="adminMain" class="admin-content" tabindex="-1">
+
+      <!-- Quick stats (w3 "quarter" cards) -->
+      <section id="overview" class="admin-section" aria-label="Today at a glance">
+        <div class="row g-3">
+          <div class="col-6 col-xl-3">
+            <div class="stat-card stat-brown">
+              <span class="stat-label">Active orders</span>
+              <span id="statActive" class="stat-value">0</span>
+              <span class="stat-note">Today and later</span>
+            </div>
+          </div>
+          <div class="col-6 col-xl-3">
+            <div class="stat-card stat-green">
+              <span class="stat-label">Ready for pick-up</span>
+              <span id="statReady" class="stat-value">0</span>
+              <span class="stat-note">Waiting at the counter</span>
+            </div>
+          </div>
+          <div class="col-6 col-xl-3">
+            <div class="stat-card stat-orange">
+              <span class="stat-label">Orders today</span>
+              <span id="statToday" class="stat-value">0</span>
+              <span id="statTodayNote" class="stat-note">For pick-up today</span>
+            </div>
+          </div>
+          <div class="col-6 col-xl-3">
+            <div class="stat-card stat-dark">
+              <span class="stat-label">Low / sold-out items</span>
+              <span id="statLow" class="stat-value">0</span>
+              <a class="stat-note stat-link" href="admin_manage.html#menu" data-role="admin">Update stock</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- UI-07: Live order queue (FR-04.2, FR-04.3, NFR-04) -->
+      <section id="queue" class="admin-section app-card admin-panel" aria-labelledby="queueHeading">
+        <div class="panel-head">
+          <div>
+            <h2 id="queueHeading" class="panel-title">Live order queue</h2>
+            <p class="panel-sub">New and active orders, sorted by pick-up time.</p>
+          </div>
+          <div class="refresh-box">
+            <div class="form-check form-switch m-0">
+              <input class="form-check-input" type="checkbox" role="switch" id="autoRefresh" checked>
+              <label class="form-check-label" for="autoRefresh">Auto-refresh (5s)</label>
+            </div>
+            <span id="lastUpdated" class="refresh-time" aria-live="polite"></span>
+          </div>
+        </div>
+
+        <div class="filter-row">
+          <div class="chip-group" role="group" aria-label="Filter by status">
+            <button type="button" class="chip-btn active" data-queue-status="active">All active</button>
+            <button type="button" class="chip-btn" data-queue-status="Received">Received</button>
+            <button type="button" class="chip-btn" data-queue-status="Preparing">Preparing</button>
+            <button type="button" class="chip-btn" data-queue-status="Ready for Pick-up">Ready</button>
+            <button type="button" class="chip-btn" data-queue-status="done">Collected / cancelled</button>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <label for="queueDay" class="small fw-semibold mb-0">Pick-up day</label>
+            <select id="queueDay" class="form-select form-select-sm">
+              <option value="today">Today</option>
+              <option value="tomorrow">Tomorrow</option>
+              <option value="upcoming">Today and later</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table admin-table align-middle mb-0">
+            <thead>
+              <tr>
+                <th scope="col">Pick-up</th>
+                <th scope="col">Order</th>
+                <th scope="col">Items</th>
+                <th scope="col" class="text-end">Total</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody id="queueBody"></tbody>
+          </table>
+        </div>
+        <p id="queueEmpty" class="empty-note" hidden>No orders match this filter.</p>
+      </section>
+
+      <!-- UI-07: Baking plan (FR-04.4) -->
+      <section id="baking" class="admin-section app-card admin-panel" aria-labelledby="bakingHeading">
+        <div class="panel-head">
+          <div>
+            <h2 id="bakingHeading" class="panel-title">Baking plan</h2>
+            <p class="panel-sub">Total of each item pre-ordered for the chosen date and slot (cancelled orders are left out).</p>
+          </div>
+          <button type="button" id="printBaking" class="btn btn-outline-brand btn-sm">Print plan</button>
+        </div>
+        <div class="filter-row">
+          <div class="d-flex align-items-center gap-2">
+            <label for="bakeDate" class="small fw-semibold mb-0">Date</label>
+            <input type="date" id="bakeDate" class="form-control form-control-sm">
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <label for="bakeSlot" class="small fw-semibold mb-0">Slot</label>
+            <select id="bakeSlot" class="form-select form-select-sm"></select>
+          </div>
+          <span id="bakeSummary" class="small text-muted"></span>
+        </div>
+        <div class="row g-3">
+          <div class="col-lg-7">
+            <div class="table-responsive">
+              <table class="table admin-table align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th scope="col">Item</th>
+                    <th scope="col">Category</th>
+                    <th scope="col" class="text-end">Orders</th>
+                    <th scope="col" class="text-end">Quantity</th>
+                  </tr>
+                </thead>
+                <tbody id="bakeBody"></tbody>
+                <tfoot>
+                  <tr class="table-total">
+                    <th scope="row" colspan="3">Total pieces</th>
+                    <td id="bakeTotal" class="text-end">0</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            <p id="bakeEmpty" class="empty-note" hidden>No pre-orders for this date and slot yet.</p>
+          </div>
+          <div class="col-lg-5">
+            <h3 class="h6 fw-semibold">Orders per slot</h3>
+            <p class="small text-muted mb-2">How busy each pick-up slot is on this date.</p>
+            <div id="slotBars" class="slot-bars"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- UI-07: Sales charts, transactions and reports (FR-04.7, FR-04.8, FR-04.9, NFR-05) - admin only -->
+      <section id="sales" class="admin-section app-card admin-panel" data-role="admin" aria-labelledby="salesHeading">
+        <div class="panel-head">
+          <div>
+            <h2 id="salesHeading" class="panel-title">Sales &amp; reports</h2>
+            <p class="panel-sub">Paid orders by pick-up date. Cancelled orders do not count towards revenue.</p>
+          </div>
+          <button type="button" id="openReport" class="btn btn-brand btn-sm">Generate report</button>
+        </div>
+
+        <form id="rangeForm" class="filter-row" novalidate>
+          <div class="d-flex align-items-center gap-2">
+            <label for="rangeFrom" class="small fw-semibold mb-0">From</label>
+            <input type="date" id="rangeFrom" class="form-control form-control-sm" required>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <label for="rangeTo" class="small fw-semibold mb-0">To</label>
+            <input type="date" id="rangeTo" class="form-control form-control-sm" required>
+          </div>
+          <div class="chip-group" role="group" aria-label="Quick ranges">
+            <button type="button" class="chip-btn" data-range="7">7 days</button>
+            <button type="button" class="chip-btn active" data-range="14">14 days</button>
+            <button type="button" class="chip-btn" data-range="30">30 days</button>
+          </div>
+          <span id="rangeError" class="field-error" role="alert"></span>
+        </form>
+
+        <div class="row g-3 mb-3">
+          <div class="col-6 col-lg-3"><div class="kpi"><span>Revenue</span><strong id="kpiRevenue">RM 0.00</strong></div></div>
+          <div class="col-6 col-lg-3"><div class="kpi"><span>Paid orders</span><strong id="kpiOrders">0</strong></div></div>
+          <div class="col-6 col-lg-3"><div class="kpi"><span>Average order</span><strong id="kpiAvg">RM 0.00</strong></div></div>
+          <div class="col-6 col-lg-3"><div class="kpi"><span>Cancelled</span><strong id="kpiCancelled">0</strong></div></div>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-lg-7">
+            <div class="chart-box">
+              <h3 class="h6 fw-semibold">Daily revenue (RM)</h3>
+              <div class="chart-wrap"><canvas id="revenueChart" aria-label="Line chart of daily revenue" role="img"></canvas></div>
+            </div>
+          </div>
+          <div class="col-lg-5">
+            <div class="chart-box">
+              <h3 class="h6 fw-semibold">Top-selling items (pieces)</h3>
+              <div class="chart-wrap"><canvas id="topChart" aria-label="Bar chart of the five best-selling items" role="img"></canvas></div>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="h6 fw-semibold mt-4">Transactions</h3>
+        <div class="table-responsive tx-scroll">
+          <table class="table admin-table align-middle mb-0">
+            <thead>
+              <tr>
+                <th scope="col">Order</th>
+                <th scope="col">Pick-up date</th>
+                <th scope="col">Customer</th>
+                <th scope="col" class="text-end">Amount</th>
+                <th scope="col">Payment</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody id="txBody"></tbody>
+          </table>
+        </div>
+        <button type="button" id="txMore" class="btn btn-outline-brand show-more" aria-controls="txBody" hidden>Show all transactions</button>
+        <p class="small text-muted mt-2 mb-0" id="txCount"></p>
+
+        <div class="demo-tools">
+          <button type="button" id="resetDemo" class="btn btn-link btn-sm p-0">Reset demo data</button>
+          <span class="small text-muted">Restores the sample menu, orders and accounts (demo mode only).</span>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Report view (FR-04.9) -->
+<div class="modal fade" id="reportModal" tabindex="-1" aria-labelledby="reportTitle" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="reportTitle">Sales and order report</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="reportBody"></div>
+      <div class="modal-footer">
+        <span id="reportTiming" class="small text-muted me-auto"></span>
+        <button type="button" class="btn btn-outline-brand" id="printReport">Print</button>
+        <button type="button" class="btn btn-brand" id="downloadPdf">Download PDF</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="assets/js/admin-data.js"></script>
+<script src="assets/js/admin-dashboard.js"></script>
+</body>
+</html>
