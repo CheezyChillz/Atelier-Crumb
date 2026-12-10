@@ -841,3 +841,326 @@ h1, h2, h3, .brand-font {
 .admin-sidebar .text-muted {
   color: #C7BEB5 !important;
 }
+
+.order-spotlight-wrap {
+  margin-bottom: 1.5rem;
+}
+
+.order-spotlight {
+  --order-cream: #FAF6F0;
+  --order-ink: #241811;
+  --order-caramel: #8B4513;
+  --order-sage: #496b50;
+  padding: clamp(1.1rem, 3vw, 1.75rem);
+  color: var(--order-ink);
+  background:
+    radial-gradient(ellipse at 5% 0%, rgba(210, 105, 30, 0.1), transparent 36%),
+    linear-gradient(125deg, #fffdfa, var(--order-cream));
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(36, 24, 17, 0.07);
+}
+
+.order-spotlight.is-ready {
+  --order-caramel: var(--order-sage);
+}
+
+.order-spotlight.is-cancelled {
+  background: linear-gradient(125deg, #fff, #f5f2ee);
+}
+
+.order-spotlight-heading,
+.order-live-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.order-spotlight-heading h2,
+.order-spotlight-heading h3 {
+  margin: 0;
+  color: var(--order-ink);
+  font-size: clamp(1.25rem, 2.5vw, 1.6rem);
+}
+
+.order-spotlight-kicker {
+  margin: 0 0 0.25rem;
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.order-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #496b50;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.order-live i {
+  width: 0.5rem;
+  height: 0.5rem;
+  background: #64866a;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0 rgba(100, 134, 106, 0.38);
+  animation: order-live-pulse 2s ease-out infinite;
+}
+
+@keyframes order-live-pulse {
+  70% { box-shadow: 0 0 0 0.45rem rgba(100, 134, 106, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(100, 134, 106, 0); }
+}
+
+.order-spotlight-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 2rem;
+  margin: 1.1rem 0 1.25rem;
+  padding: 0.8rem 1rem;
+  background: rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(229, 221, 211, 0.85);
+  border-radius: 10px;
+}
+
+.order-spotlight-meta > span {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.order-spotlight-meta small {
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+}
+
+.order-spotlight-meta strong {
+  color: var(--order-ink);
+  font-size: 0.9rem;
+}
+
+.order-stepper {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin: 0 0 1.2rem;
+  padding: 0;
+  list-style: none;
+}
+
+.order-step {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 0.45rem;
+  text-align: center;
+}
+
+.order-step:not(:first-child)::before {
+  position: absolute;
+  top: 0.85rem;
+  right: 50%;
+  width: 100%;
+  height: 2px;
+  content: "";
+  background: var(--color-border);
+}
+
+.order-step.is-complete::before,
+.order-step.is-current::before {
+  background: var(--order-caramel);
+}
+
+.order-step-marker {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  color: var(--color-text-muted);
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.order-step.is-complete .order-step-marker,
+.order-step.is-current .order-step-marker {
+  color: #fff;
+  background: var(--order-caramel);
+  border-color: var(--order-caramel);
+}
+
+.order-step-copy {
+  display: grid;
+  gap: 0.3rem;
+  max-width: 15rem;
+  padding-top: 0.55rem;
+}
+
+.order-step-copy strong {
+  color: var(--order-ink);
+  font-size: 0.83rem;
+}
+
+.order-step-copy > span {
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.order-step:not(.is-complete):not(.is-current) .order-step-copy strong {
+  color: #81766e;
+  font-weight: 500;
+}
+
+.order-spotlight-summary {
+  padding-top: 0.9rem;
+  border-top: 1px solid rgba(229, 221, 211, 0.9);
+}
+
+.order-spotlight-summary h3,
+.order-spotlight-summary h4 {
+  margin: 0 0 0.5rem;
+  color: var(--order-ink);
+  font-family: var(--font-body);
+  font-size: 0.83rem;
+  font-weight: 700;
+}
+
+.order-spotlight-summary ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.order-spotlight-summary li,
+.order-summary-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+}
+
+.order-spotlight-summary li strong,
+.order-summary-total strong {
+  color: var(--order-ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.order-summary-total {
+  margin-top: 0.65rem;
+  padding-top: 0.65rem;
+  color: var(--order-ink);
+  border-top: 1px dashed var(--color-border);
+  font-weight: 700;
+}
+
+.order-cancel-notice {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0 0 1rem;
+  padding: 0.8rem 1rem;
+  color: #625a54;
+  background: #efede9;
+  border: 1px solid #ded9d2;
+  border-radius: 10px;
+  font-size: 0.82rem;
+}
+
+.order-cancel-notice strong {
+  color: #514840;
+}
+
+.order-cancel-badge {
+  justify-self: start;
+  padding: 0.22rem 0.55rem;
+  color: #625a54;
+  background: #e5e1dc;
+  border: 1px solid #d5cfc7;
+  border-radius: var(--radius-pill);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.receipt-card #receiptStatus.pill-cancelled {
+  color: #625a54;
+  background: #efede9;
+}
+
+@media (max-width: 575.98px) {
+  .order-spotlight-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .order-live-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .order-spotlight-meta {
+    gap: 0.65rem 1rem;
+  }
+
+  .order-stepper {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin-left: 0.25rem;
+  }
+
+  .order-step {
+    min-height: 3.65rem;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0 0 0.75rem;
+    text-align: left;
+  }
+
+  .order-step:not(:first-child)::before {
+    top: -0.75rem;
+    left: 0.83rem;
+    width: 2px;
+    height: calc(100% + 0.1rem);
+  }
+
+  .order-step-copy {
+    max-width: none;
+    gap: 0.1rem;
+    padding-top: 0.05rem;
+  }
+
+  .order-step-copy > span {
+    font-size: 0.7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .order-live i {
+    animation: none;
+  }
+}
+
+@media print {
+  .order-live i {
+    animation: none;
+    box-shadow: none;
+  }
+
+  [data-receipt-refresh] {
+    display: none !important;
+  }
+}

@@ -81,13 +81,6 @@
     setSession(session || getPreviewMember());
   }
 
-  /* Sample orders for the dashboard table (BACKEND SWAP: fetch the member's orders) */
-  const SAMPLE_ORDERS = [
-    { no: '0001', date: '2026-11-28', total: 12.9, status: 'Collected' },
-    { no: '0002', date: '2026-12-02', total: 18.0, status: 'Collected' },
-    { no: '0003', date: '2026-12-05', total: 24.5, status: 'Ready' }
-  ];
-
   /* ---------- validation ---------- */
   const RULES = [
     ['6 to 8 characters', (p) => p.length >= 6 && p.length <= 8],
@@ -381,6 +374,16 @@
 
     const status = $('#dashStatus');
     const money = (n) => 'RM ' + Number(n).toFixed(2);
+    const activeStatuses = ['Received', 'Preparing', 'Ready for Pick-up'];
+    const progressSteps = [
+      ['Received', 'Order Received', "We've received your order and scheduled it for your bake slot."],
+      ['Preparing', 'Preparing', 'Our bakers are shaping, baking, and packing your items fresh.'],
+      ['Ready for Pick-up', 'Ready for Pick-up', 'Warm and packed! Ready for collection at the counter.'],
+      ['Collected', 'Collected', 'Picked up — enjoy your bakes!']
+    ];
+    const escapeHtml = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (char) => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]
+    ));
     const previewHint = $('#previewPasswordHint');
     if (previewHint) {
       const users = read(localStorage, USERS_KEY, []);
@@ -396,11 +399,79 @@
       $('#avatar').textContent = cur.name.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
     }
 
+    // BACKEND SWAP: Replace the localStorage reads with the member-orders API or a WebSocket subscription.
+    function readMemberOrders() {
+      const email = String((getSession() || s).email || '').trim().toLowerCase();
+      const sharedOrders = read(localStorage, 'ac_orders', []);
+      const lastCheckout = read(localStorage, 'crumb_last_order_v1', null);
+      const orders = Array.isArray(sharedOrders)
+        ? sharedOrders.filter((order) => order && order.customer
+          && String(order.customer.email || '').trim().toLowerCase() === email)
+        : [];
+      if (lastCheckout && lastCheckout.number && Array.isArray(lastCheckout.items)) {
+        const orderNo = String(lastCheckout.number);
+        const sharedOrder = Array.isArray(sharedOrders)
+          ? sharedOrders.find((order) => order && String(order.no) === orderNo)
+          : null;
+        const checkoutEmail = String(lastCheckout.customer && lastCheckout.customer.email || '').trim().toLowerCase();
+        if (checkoutEmail === email || (sharedOrder && !(sharedOrder.customer && sharedOrder.customer.email))) {
+          const index = orders.findIndex((order) => String(order.no) === orderNo);
+          const mergedOrder = sharedOrder
+            ? { ...lastCheckout, ...sharedOrder, no: orderNo, number: orderNo, items: sharedOrder.items || lastCheckout.items }
+            : { ...lastCheckout, no: orderNo, number: orderNo, status: lastCheckout.status || 'Received' };
+          if (index >= 0) orders[index] = mergedOrder;
+          else orders.push(mergedOrder);
+        }
+      }
+      return orders.sort((a, b) => String(b.createdAt || b.pickupDate || '').localeCompare(String(a.createdAt || a.pickupDate || '')));
+    }
+
+    function formatPickupDate(value) {
+      if (!value) return 'Not scheduled';
+      const date = new Date(String(value).slice(0, 10) + 'T12:00:00');
+      return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString('en-MY', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
+    function renderOrderSpotlight(order) {
+      const container = $('#activeOrderSpotlight');
+      container.hidden = !order;
+      if (!order) { container.innerHTML = ''; return; }
+      const status = String(order.status || 'Received');
+      const cancelled = status === 'Cancelled';
+      const currentStep = progressSteps.findIndex((step) => step[0] === status);
+      const steps = progressSteps.map((step, index) => {
+        const state = index < currentStep ? 'is-complete' : index === currentStep ? 'is-current' : '';
+        return `<li class="order-step ${state}"${index === currentStep ? ' aria-current="step"' : ''}>
+          <span class="order-step-marker" aria-hidden="true">${index < currentStep ? '&#10003;' : index + 1}</span>
+          <span class="order-step-copy"><strong>${step[1]}</strong><span>${step[2]}</span></span>
+        </li>`;
+      }).join('');
+      const items = Array.isArray(order.items) ? order.items : [];
+      const itemRows = items.map((item) => `<li><span>${Number(item.qty) || 0} × ${escapeHtml(item.name)}</span><strong>${money((Number(item.price) || 0) * (Number(item.qty) || 0))}</strong></li>`).join('');
+      const pickup = `${formatPickupDate(order.pickupDate)}${order.pickupSlot ? ` · ${escapeHtml(order.pickupSlot)}` : ''}`;
+      const orderNo = order.no || order.number || '';
+      container.innerHTML = `<article class="order-spotlight${status === 'Ready for Pick-up' ? ' is-ready' : ''}${cancelled ? ' is-cancelled' : ''}">
+        <div class="order-spotlight-heading">
+          <div><p class="order-spotlight-kicker">Fresh from our ovens</p><h3 class="brand-font">Your order, in the making</h3></div>
+          <div class="order-live-controls"><span class="order-live"><i aria-hidden="true"></i>Live status</span><button class="btn btn-outline-brand btn-sm" type="button" data-order-refresh>Refresh</button></div>
+        </div>
+        <div class="order-spotlight-meta"><span><small>Order</small><strong>#${escapeHtml(orderNo)}</strong></span><span><small>Scheduled pick-up</small><strong>${pickup}</strong></span></div>
+        ${cancelled
+          ? `<p class="order-cancel-notice"><span class="order-cancel-badge">Cancelled</span><span>This order was cancelled and is no longer being prepared. Please contact the bakery if you need help.</span></p>`
+          : `<ol class="order-stepper" aria-label="Order progress">${steps}</ol>`}
+        <div class="order-spotlight-summary"><h4>In this order</h4><ul>${itemRows || '<li><span>Order items</span><strong>—</strong></li>'}</ul><div class="order-summary-total"><span>Total</span><strong>${money(order.total)}</strong></div></div>
+      </article>`;
+      container.querySelector('[data-order-refresh]').addEventListener('click', renderOrders);
+    }
+
     function renderOrders() {
       const body = $('#orderBody');
       body.innerHTML = '';
-      $('#orderEmpty').hidden = SAMPLE_ORDERS.length > 0;
-      SAMPLE_ORDERS.forEach((o) => {
+      const orders = readMemberOrders();
+      const spotlightOrder = orders.find((order) => activeStatuses.includes(order.status)) || orders[0];
+      renderOrderSpotlight(spotlightOrder);
+      $('#orderEmpty').hidden = orders.length > 0;
+      orders.forEach((o) => {
         const tr = document.createElement('tr');
         const cell = (label, node, cls) => {
           const td = document.createElement('td');
@@ -409,20 +480,21 @@
           td.append(node);
           tr.appendChild(td);
         };
-        cell('Order no.', '#' + o.no);
-        cell('Date', o.date);
+        const orderNo = o.no || o.number || '';
+        cell('Order no.', '#' + orderNo);
+        cell('Date', formatPickupDate(o.createdAt || o.pickupDate));
         cell('Total', money(o.total), 'num');
         const badge = document.createElement('span');
         badge.className = 'badge member-order-badge';
-        const orderStatus = o.status.toLowerCase();
+        const orderStatus = String(o.status || 'Received').toLowerCase();
         if (orderStatus.includes('ready')) badge.classList.add('member-order-ready');
         else if (orderStatus.includes('collected')) badge.classList.add('member-order-collected');
         else if (orderStatus.includes('cancel')) badge.classList.add('member-order-cancelled');
-        badge.textContent = o.status;
+        badge.textContent = o.status || 'Received';
         const a = document.createElement('a');
-        a.className = 'btn ghost small'; a.href = 'receipt.html?order=' + encodeURIComponent(o.no);
+        a.className = 'btn ghost small'; a.href = 'receipt.html?order=' + encodeURIComponent(orderNo);
         a.textContent = 'View receipt';
-        a.setAttribute('aria-label', 'View receipt for order ' + o.no);
+        a.setAttribute('aria-label', 'View receipt for order ' + orderNo);
         const statusCell = document.createElement('td');
         statusCell.dataset.label = 'Status';
         const statusContent = document.createElement('div');
@@ -433,6 +505,16 @@
         body.appendChild(tr);
       });
     }
+
+    window.addEventListener('storage', (event) => {
+      if (event.key === null || event.key === 'ac_orders' || event.key === 'crumb_last_order_v1') renderOrders();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) renderOrders();
+    });
+    window.setInterval(() => {
+      if (!document.hidden) renderOrders();
+    }, 5000);
 
     function flash(msg) { showAlert(status, msg, 'good'); }
 

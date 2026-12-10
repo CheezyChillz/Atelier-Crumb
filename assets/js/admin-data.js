@@ -196,9 +196,11 @@
     const orders = getOrders();
     if (orders.some((x) => x.no === String(o.number))) return false;
     const s = getSession();
-    const customer = s && s.role === 'customer'
-      ? { name: s.name, email: s.email }
-      : { name: 'Online customer', email: '' };
+    const customer = o.customer && o.customer.email
+      ? { name: o.customer.name || 'Online customer', email: o.customer.email }
+      : s && s.role === 'customer'
+        ? { name: s.name, email: s.email }
+        : { name: 'Online customer', email: '' };
     orders.push({
       no: String(o.number),
       createdAt: o.createdAt || new Date().toISOString(),
