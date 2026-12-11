@@ -1,0 +1,5 @@
+config.php
+
+#photos uploaded through the admin page while testing on XAMPP
+assets/images/uploads/*
+!assets/images/uploads/.htaccess

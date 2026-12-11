@@ -1,0 +1,5 @@
+# Block direct access to helper files such as _bootstrap.php and _mailer.php (NFR-10)
+<FilesMatch "^_">
+    Require all denied
+</FilesMatch>
+Options -Indexes

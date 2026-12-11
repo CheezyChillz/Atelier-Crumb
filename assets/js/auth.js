@@ -323,13 +323,46 @@
     const reg = $('#registerLink');
     if (reg) reg.href = withNext('register.html');
 
-    bindForm(form, { email: V.email, password: V.loginPassword }, (data) => {
+    bindForm(form, { email: V.email, password: V.loginPassword }, async (data) => {
       const email = data.email.trim().toLowerCase();
-      const user = getUsers().find((u) => u.email === email && u.password === data.password);
-      if (!user) { showAlert($('#formAlert'), 'Email or password is incorrect. Check both and try again.', 'bad'); return; }
-      if (user.status === 'inactive') { showAlert($('#formAlert'), 'This account has been deactivated. Contact the cafe.', 'bad'); return; }
-      setSession(user);
-      location.href = user.role === 'customer' ? nextUrl() : 'admin_dashboard.html';
+      const submit = form.querySelector('[type="submit"]');
+      if (submit) submit.disabled = true;
+
+      // 1) Real login through PHP/MySQL (api/login.php) - needed for the admin/staff dashboard.
+      let res = null;
+      let body = null;
+      try {
+        res = await fetch('api/login.php', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'fetch' },
+          body: JSON.stringify({ email, password: data.password })
+        });
+        body = await res.json();
+      } catch (e) { body = null; }
+      if (submit) submit.disabled = false;
+
+      if (body && body.ok) {
+        setSession(body.user);
+        location.href = body.user.role === 'customer' ? nextUrl() : 'admin_dashboard.html';
+        return;
+      }
+
+      // 2) Email not in the database: fall back to customer accounts that were registered
+      //    in this browser (demo), until register.html is connected to PHP.
+      //    Staff and admin accounts never use this fallback.
+      if (!body || body.reason === 'unknown') {
+        const user = getUsers().find((u) => u.email === email && u.password === data.password && u.role === 'customer');
+        if (user) {
+          if (user.status === 'inactive') { showAlert($('#formAlert'), 'This account has been deactivated. Contact the cafe.', 'bad'); return; }
+          setSession(user);
+          location.href = nextUrl();
+          return;
+        }
+      }
+      const msg = body && body.msg ? body.msg
+        : 'Could not reach the server. Check your connection and try again.';
+      showAlert($('#formAlert'), msg, 'bad');
     });
 
     const demoCredentials = {

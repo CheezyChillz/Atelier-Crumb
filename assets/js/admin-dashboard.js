@@ -13,15 +13,15 @@
   const REFRESH_MS = 5000; // NFR-04 asks for new orders within 10 s
   const SLOT_CAPACITY = 10; // demo max_orders per PICKUP_SLOT
 
-  const session = S.requireRole(['admin', 'staff']);
-  if (!session) return;
-  const isAdmin = session.role === 'admin';
+  let session = null;   // filled in at boot from api/session.php
+  let isAdmin = false;
 
   const state = {
     queueStatus: 'active',
     queueDay: 'today',
     knownOrders: new Set(),
     timer: null,
+    loading: false,
     charts: { revenue: null, top: null },
     report: null
   };
@@ -89,11 +89,21 @@
     $('lastUpdated').textContent = text || ('Updated ' + new Date().toLocaleTimeString('en-MY', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
   }
 
-  /* Re-read the data and redraw the live parts. Skips the table while
-     someone is using a status dropdown so their choice is not lost. */
-  function refresh(fromTimer) {
-    S.importCheckoutOrder();
-    const orders = S.getOrders();
+  /* Re-read the data from the server and redraw the live parts. Skips the table
+     while someone is using a status dropdown so their choice is not lost. */
+  async function refresh(fromTimer) {
+    if (state.loading) return;        // the previous request is still running
+    state.loading = true;
+    let orders;
+    try {
+      await Promise.all([S.loadOrders(), S.loadMenu()]);
+      orders = S.getOrders();
+    } catch (e) {
+      stamp('Could not reach the server. Trying again…');
+      return;
+    } finally {
+      state.loading = false;
+    }
     const fresh = new Set();
     if (state.knownOrders.size) {
       orders.forEach((o) => { if (!state.knownOrders.has(o.no)) fresh.add(o.no); });
@@ -124,14 +134,19 @@
       state.queueDay = e.target.value;
       renderQueue(S.getOrders(), new Set());
     });
-    $('queueBody').addEventListener('change', (e) => {
+    $('queueBody').addEventListener('change', async (e) => {
       const sel = e.target.closest('[data-status-for]');
       if (!sel) return;
-      const res = S.updateOrderStatus(sel.dataset.statusFor, sel.value);
-      if (!res) { S.toast('Could not update that order.', 'bad'); return; }
-      let msg = 'Order #' + res.order.no + ' is now ' + res.order.status + '.';
-      if (res.email) msg += res.email.status === 'failed' ? ' No email on file for this customer.' : ' Pick-up email sent to the customer.';
-      S.toast(msg, 'good');
+      sel.disabled = true;
+      try {
+        const res = await S.updateOrderStatus(sel.dataset.statusFor, sel.value);
+        let msg = 'Order #' + res.order.no + ' is now ' + res.order.status + '.';
+        if (res.email) msg += res.email.status === 'sent' ? ' Pick-up email sent to the customer.' : ' The pick-up email could not be sent.';
+        S.toast(msg, 'good');
+      } catch (err) {
+        S.toast(err.message || 'Could not update that order.', 'bad');
+      }
+      sel.disabled = false;
       sel.blur();
       refresh(false);
     });
@@ -141,10 +156,6 @@
     });
     $('autoRefresh').addEventListener('change', (e) => {
       if (e.target.checked) { startTimer(); refresh(false); } else { stopTimer(); stamp('Auto-refresh paused'); }
-    });
-    // Another tab (e.g. a customer checking out) changed the data: refresh straight away.
-    window.addEventListener('storage', (e) => {
-      if ([S.KEYS.orders, S.KEYS.lastCheckout, S.KEYS.menu].includes(e.key) && $('autoRefresh').checked) refresh(true);
     });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) stopTimer();
@@ -334,20 +345,27 @@
     $('downloadPdf').addEventListener('click', downloadPdf);
 
     const reset = $('resetDemo');
-    reset.addEventListener('click', () => {
+    reset.addEventListener('click', async () => {
       if (reset.dataset.confirm !== 'yes') {
         reset.dataset.confirm = 'yes';
         reset.textContent = 'Click again to reset';
         setTimeout(() => { reset.dataset.confirm = ''; reset.textContent = 'Reset demo data'; }, 4000);
         return;
       }
-      S.resetDemo();
-      state.knownOrders.clear();
+      reset.disabled = true;
+      reset.textContent = 'Resetting…';
+      try {
+        const res = await S.resetDemo();
+        state.knownOrders.clear();
+        await refresh(false);
+        renderSales();
+        S.toast('Demo data restored: ' + res.orders + ' sample orders.', 'good');
+      } catch (err) {
+        S.toast(err.message, 'bad');
+      }
+      reset.disabled = false;
       reset.dataset.confirm = '';
       reset.textContent = 'Reset demo data';
-      refresh(false);
-      renderSales();
-      S.toast('Demo data restored.', 'good');
     });
   }
 
@@ -451,15 +469,17 @@
   }
 
   /* ---------------- boot ---------------- */
-  document.addEventListener('DOMContentLoaded', () => {
+  document.addEventListener('DOMContentLoaded', async () => {
+    session = await S.requireRole(['admin', 'staff']);
+    if (!session) return;
+    isAdmin = session.role === 'admin';
     S.initSidebar(session);
-    S.seedIfNeeded(false);
     $('todayLabel').textContent = new Date().toLocaleDateString('en-MY', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     if (!isAdmin) $('statTodayNote').textContent = 'For pick-up today';
     bindQueue();
     bindBaking();
+    await refresh(false);
     if (isAdmin && $('sales')) { bindSales(); renderSales(); }
-    refresh(false);
     startTimer();
   });
 })();
