@@ -1,0 +1,2 @@
+# Nothing in this folder should be opened from a browser (NFR-10)
+Require all denied

@@ -12,11 +12,9 @@
   const esc = S.escapeHtml;
   const MAX_IMAGE_BYTES = 1024 * 1024;
 
-  const session = S.requireRole(['admin', 'staff']);
-  if (!session) return;
-  if (session.role !== 'admin') { location.replace('admin_dashboard.html'); return; }
+  let session = null;   // filled in at boot from api/session.php
 
-  const state = { cat: 'All', search: '', editingImage: '', deleteId: null };
+  const state = { cat: 'All', search: '', editingImage: '', imageFile: null, deleteId: null };
 
   /* ---------------- form helpers (same idea as auth.js, NFR-14) ---------------- */
   function setError(input, msg) {
@@ -75,9 +73,11 @@
       if (toggle) {
         const m = S.getMenu().find((x) => x.id === toggle.dataset.toggle);
         if (!m) return;
-        S.upsertMenuItem({ id: m.id, available: !m.available });
-        S.toast(m.name + (m.available ? ' is hidden from the menu.' : ' is back on the menu.'), 'good');
-        renderMenu();
+        toggle.disabled = true;
+        S.toggleMenuItem(m.id)
+          .then((item) => S.toast(item.name + (item.available ? ' is back on the menu.' : ' is hidden from the menu.'), 'good'))
+          .catch((err) => S.toast(err.message, 'bad'))
+          .finally(renderMenu);
       }
       if (del) {
         const m = S.getMenu().find((x) => x.id === del.dataset.delete);
@@ -87,10 +87,18 @@
         bootstrap.Modal.getOrCreateInstance($('deleteModal')).show();
       }
     });
-    $('confirmDelete').addEventListener('click', () => {
+    $('confirmDelete').addEventListener('click', async () => {
       const m = S.getMenu().find((x) => x.id === state.deleteId);
-      if (m && S.deleteMenuItem(m.id)) S.toast(m.name + ' was removed.', 'good');
       bootstrap.Modal.getOrCreateInstance($('deleteModal')).hide();
+      if (!m) return;
+      try {
+        const res = await S.deleteMenuItem(m.id);
+        S.toast(res.archived
+          ? m.name + ' is in past orders, so it was hidden from the menu instead of deleted.'
+          : m.name + ' was removed.', 'good');
+      } catch (err) {
+        S.toast(err.message, 'bad');
+      }
       renderMenu();
     });
   }
@@ -120,6 +128,7 @@
     f.elements.available.checked = m ? m.available : true;
     $('descCount').textContent = f.elements.description.value.length;
     state.editingImage = m ? m.image : '';
+    state.imageFile = null;
     showPreview(state.editingImage);
     bootstrap.Modal.getOrCreateInstance($('itemModal')).show();
   }
@@ -146,9 +155,9 @@
     }
   };
 
-  /* Shrink the uploaded photo so it fits in demo storage.
-     BACKEND SWAP: upload the file to PHP, check the MIME type with finfo,
-     save it under assets/images/ with a generated name and store the path. */
+  /* Check the photo and make a small preview. The original file is uploaded
+     with the form; api/menu.php checks the real MIME type with finfo and
+     saves it under assets/images/uploads/ with a generated name. */
   function readImage(file) {
     return new Promise((resolve, reject) => {
       if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { reject(new Error('Choose a JPG, PNG or WebP image.')); return; }
@@ -188,34 +197,45 @@
       if (!file) return;
       try {
         state.editingImage = await readImage(file);
+        state.imageFile = file;
         showPreview(state.editingImage);
       } catch (err) {
         e.target.value = '';
+        state.imageFile = null;
         setError($('itemImage'), err.message);
       }
     });
 
-    f.addEventListener('submit', (e) => {
+    f.addEventListener('submit', async (e) => {
       e.preventDefault();
       let first = null;
       fields.forEach((fid) => { if (!check(fid) && !first) first = $(fid); });
       if (first) { first.focus(); return; }
-      const item = {
-        name: f.elements.name.value.trim(),
-        category: S.CATEGORIES.includes(f.elements.category.value) ? f.elements.category.value : 'Pastries',
-        price: S.round2(Number(f.elements.price.value)),
-        stock: Number(f.elements.stock.value),
-        description: f.elements.description.value.trim(),
-        available: f.elements.available.checked,
-        image: state.editingImage
-      };
-      if (f.elements.id.value) item.id = f.elements.id.value;
-      if (!S.upsertMenuItem(item)) {
-        setError($('itemImage'), 'Could not save. The image may be too large for demo storage - try a smaller one.');
+      const isEdit = Boolean(f.elements.id.value);
+      const fd = new FormData();
+      fd.set('id', f.elements.id.value);
+      fd.set('name', f.elements.name.value.trim());
+      fd.set('category', f.elements.category.value);
+      fd.set('price', f.elements.price.value);
+      fd.set('stock', f.elements.stock.value);
+      fd.set('description', f.elements.description.value.trim());
+      fd.set('available', f.elements.available.checked ? '1' : '0');
+      if (state.imageFile) fd.set('image', state.imageFile);
+
+      const submit = f.querySelector('[type="submit"]');
+      if (submit) submit.disabled = true;
+      const res = await S.saveMenuItem(fd);
+      if (submit) submit.disabled = false;
+      if (!res.ok) {
+        // Show the server's message next to each field it rejected (NFR-14).
+        const keys = Object.keys(res.errors);
+        keys.forEach((fid) => { if ($(fid)) setError($(fid), res.errors[fid]); });
+        if (keys.length && $(keys[0])) $(keys[0]).focus();
+        else S.toast(res.msg, 'bad');
         return;
       }
       bootstrap.Modal.getOrCreateInstance($('itemModal')).hide();
-      S.toast(item.name + (item.id ? ' was updated.' : ' was added to the menu.'), 'good');
+      S.toast(res.item.name + (isEdit ? ' was updated.' : ' was added to the menu.'), 'good');
       renderMenu();
     });
   }
@@ -234,7 +254,6 @@
 
   function renderAccounts() {
     const users = S.getUsers();
-    const orders = S.getOrders();
     const customers = users.filter((u) => u.role === 'customer');
     const team = users.filter((u) => u.role !== 'customer');
     $('countCustomers').textContent = customers.length;
@@ -243,7 +262,7 @@
       <td data-label="Name"><strong>${esc(u.name)}</strong></td>
       <td data-label="Email">${esc(u.email)}</td>
       <td data-label="Phone">${esc(u.phone)}</td>
-      <td data-label="Orders" class="text-end">${orders.filter((o) => o.customer && o.customer.email === u.email).length}</td>
+      <td data-label="Orders" class="text-end">${Number(u.orderCount) || 0}</td>
       <td data-label="Status">${statusPill(u.status)}</td>
       <td data-label="Action" class="text-end">${actionBtn(u)}</td>
     </tr>`).join('') || '<tr><td colspan="6" class="text-muted">No customers yet.</td></tr>';
@@ -258,13 +277,18 @@
   }
 
   function bindAccounts() {
-    document.querySelector('#accounts').addEventListener('click', (e) => {
+    document.querySelector('#accounts').addEventListener('click', async (e) => {
       const b = e.target.closest('[data-account]');
       if (!b) return;
       const u = S.getUsers().find((x) => x.email === b.dataset.account);
       if (!u || u.email === session.email) return;
-      S.setUserStatus(u.email, b.dataset.next);
-      S.toast(u.name + (b.dataset.next === 'inactive' ? ' can no longer log in.' : ' can log in again.'), 'good');
+      b.disabled = true;
+      try {
+        await S.setUserStatus(u.email, b.dataset.next);
+        S.toast(u.name + (b.dataset.next === 'inactive' ? ' can no longer log in.' : ' can log in again.'), 'good');
+      } catch (err) {
+        S.toast(err.message, 'bad');
+      }
       renderAccounts();
     });
 
@@ -298,14 +322,17 @@
       $('staffPassword').type = 'password';
       bootstrap.Modal.getOrCreateInstance($('staffModal')).show();
     });
-    f.addEventListener('submit', (e) => {
+    f.addEventListener('submit', async (e) => {
       e.preventDefault();
       let first = null;
       Object.keys(rules).forEach((fid) => { if (!check(fid) && !first) first = $(fid); });
       if (first) { first.focus(); return; }
-      const res = S.addStaff(Object.fromEntries(new FormData(f)));
+      const res = await S.addStaff(Object.fromEntries(new FormData(f)));
       if (!res.ok) {
-        if (res.field === 'email') { setError($('staffEmail'), res.msg); $('staffEmail').focus(); } else S.toast(res.msg, 'bad');
+        const keys = Object.keys(res.errors);
+        keys.forEach((fid) => { if ($(fid)) setError($(fid), res.errors[fid]); });
+        if (keys.length && $(keys[0])) $(keys[0]).focus();
+        else S.toast(res.msg, 'bad');
         return;
       }
       bootstrap.Modal.getOrCreateInstance($('staffModal')).hide();
@@ -316,12 +343,19 @@
   }
 
   /* ---------------- boot ---------------- */
-  document.addEventListener('DOMContentLoaded', () => {
+  document.addEventListener('DOMContentLoaded', async () => {
+    session = await S.requireRole(['admin', 'staff']);
+    if (!session) return;
+    if (session.role !== 'admin') { location.replace('admin_dashboard.html'); return; }
     S.initSidebar(session);
-    S.seedIfNeeded(false);
     bindMenu();
     bindItemForm();
     bindAccounts();
+    try {
+      await Promise.all([S.loadMenu(), S.loadUsers()]);
+    } catch (err) {
+      S.toast(err.message, 'bad');
+    }
     renderMenu();
     renderAccounts();
     if (location.hash === '#accounts') $('accounts').scrollIntoView();

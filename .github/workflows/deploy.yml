@@ -1,0 +1,45 @@
+# Uploads the website to InfinityFree every time code is merged into main.
+# The FTP login is stored in GitHub Secrets (Settings > Secrets and variables > Actions),
+# never in this file: FTP_SERVER, FTP_USERNAME, FTP_PASSWORD.
+name: Deploy to InfinityFree
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:          # also adds a "Run workflow" button in the Actions tab
+
+concurrency:
+  group: deploy-infinityfree  # never run two uploads at the same time
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the latest code
+        uses: actions/checkout@v4
+
+      - name: Upload changed files by FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftp
+          port: 21
+          server-dir: /htdocs/
+          timeout: 120000
+          # Only changed files are uploaded. Files that are not in GitHub
+          # (config.php, photos uploaded through the admin page) are never
+          # overwritten or deleted on the server.
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .github/**
+            config.php
+            config.example.php
+            database/**
+            Template/**
+            STYLE_GUIDE.md
+            README.md
+            **/node_modules/**

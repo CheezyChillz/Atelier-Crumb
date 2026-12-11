@@ -1,0 +1,5 @@
+# Only images may be served from here; never run scripts (NFR-10)
+Options -Indexes
+<FilesMatch "\.(php|phtml|phar|html?|js|svg)$">
+    Require all denied
+</FilesMatch>
