@@ -9,59 +9,9 @@
    ========================================================== */
 require __DIR__ . '/_bootstrap.php';
 require_once __DIR__ . '/_mailer.php';
+require_once __DIR__ . '/_orders_lib.php';
 
 $user = require_role(['admin', 'staff']);
-
-/* Builds the order objects the dashboard JavaScript expects. */
-function fetch_orders(PDO $pdo, string $where = '', array $params = []): array
-{
-    $st = $pdo->prepare(
-        "SELECT o.order_id, o.order_no, o.order_notes, o.total_amount, o.order_status, o.created_at,
-                s.slot_date, s.start_time, s.end_time,
-                u.full_name, u.email,
-                COALESCE(p.payment_status, 'Pending') AS payment_status
-         FROM orders o
-         JOIN pickup_slots s ON s.slot_id = o.slot_id
-         JOIN users u        ON u.user_id = o.user_id
-         LEFT JOIN payments p ON p.order_id = o.order_id
-         $where
-         ORDER BY s.slot_date, s.start_time, o.created_at"
-    );
-    $st->execute($params);
-    $orders = [];
-    foreach ($st as $r) {
-        $orders[(int) $r['order_id']] = [
-            'no'         => $r['order_no'],
-            'createdAt'  => iso_datetime($r['created_at']),
-            'pickupDate' => $r['slot_date'],
-            'pickupSlot' => slot_label($r['start_time'], $r['end_time']),
-            'customer'   => ['name' => $r['full_name'], 'email' => $r['email']],
-            'notes'      => (string) $r['order_notes'],
-            'items'      => [],
-            'total'      => (float) $r['total_amount'],
-            'status'     => $r['order_status'],
-            'payment'    => $r['payment_status'],
-        ];
-    }
-    if (!$orders) return [];
-
-    // One query for all the items instead of one query per order.
-    $ids = implode(',', array_keys($orders));            // integers from our own query, safe to join
-    $items = $pdo->query(
-        "SELECT oi.order_id, oi.item_id, oi.quantity, oi.unit_price, m.item_name
-         FROM order_items oi JOIN menu_items m ON m.item_id = oi.item_id
-         WHERE oi.order_id IN ($ids) ORDER BY oi.order_item_id"
-    );
-    foreach ($items as $it) {
-        $orders[(int) $it['order_id']]['items'][] = [
-            'id'    => (string) $it['item_id'],
-            'name'  => $it['item_name'],
-            'price' => (float) $it['unit_price'],
-            'qty'   => (int) $it['quantity'],
-        ];
-    }
-    return array_values($orders);
-}
 
 /* ---------- GET ---------- */
 if (method() === 'GET') {

@@ -16,6 +16,7 @@
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS password_resets;
 DROP TABLE IF EXISTS email_notifications;
 DROP TABLE IF EXISTS payments;
 DROP TABLE IF EXISTS order_items;
@@ -162,6 +163,26 @@ CREATE TABLE email_notifications (
     KEY idx_email_notifications_order (order_id),
     CONSTRAINT fk_email_notifications_order
         FOREIGN KEY (order_id) REFERENCES orders (order_id)
+        ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- ---------------------------------------------------------------------
+-- PASSWORD_RESET   (USER 1 --- 0..* PASSWORD_RESET)  - FR-02.8
+-- Only a SHA-256 hash of the emailed token is stored; links expire after 30 minutes.
+-- ---------------------------------------------------------------------
+CREATE TABLE password_resets (
+    reset_id       INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id        INT UNSIGNED NOT NULL,
+    token_hash     CHAR(64) NOT NULL,
+    expires_at     DATETIME NOT NULL,
+    used_at        DATETIME NULL,
+    created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (reset_id),
+    UNIQUE KEY uq_password_resets_token (token_hash),
+    KEY idx_password_resets_user (user_id),
+    CONSTRAINT fk_password_resets_user
+        FOREIGN KEY (user_id) REFERENCES users (user_id)
         ON UPDATE CASCADE ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

@@ -8,6 +8,8 @@
    ========================================================== */
 declare(strict_types=1);
 
+date_default_timezone_set('Asia/Kuala_Lumpur');   // the café's time, whatever the server's own zone is
+
 if (session_status() !== PHP_SESSION_ACTIVE) {
     $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
@@ -139,4 +141,42 @@ function iso_datetime(?string $dt): ?string
 {
     if (!$dt) return null;
     return (new DateTime($dt, new DateTimeZone('Asia/Kuala_Lumpur')))->format(DATE_ATOM);
+}
+
+/* ---------- field rules shared by register, profile, reset and add-staff ----------
+   Same rules as the forms (C-09 / NFR-07); the server checks again because
+   anything typed in a browser can be changed before it is sent. */
+function name_error(string $name): string
+{
+    return preg_match('/^[A-Za-z]+( [A-Za-z]+)*$/', $name) && mb_strlen($name) <= 100
+        ? '' : 'Use letters only (A to Z), with a single space between names.';
+}
+
+function phone_error(string $phone): string
+{
+    return preg_match('/^01\d-?\d{7,8}$/', $phone) ? '' : 'Use a Malaysian mobile number, like 019-1234567.';
+}
+
+function email_error(string $email): string
+{
+    return filter_var($email, FILTER_VALIDATE_EMAIL) && strlen($email) <= 150
+        ? '' : 'Enter a valid email, like name@email.com.';
+}
+
+function password_error(string $pw): string
+{
+    $ok = strlen($pw) >= 6 && strlen($pw) <= 8
+        && preg_match('/[A-Z]/', $pw) && preg_match('/\d/', $pw)
+        && preg_match('/[^A-Za-z0-9\s]/', $pw) && !preg_match('/\s/', $pw);
+    return $ok ? '' : 'Your password does not meet every rule below.';
+}
+
+/* Base address of the site, e.g. https://ateliercrumb.site.je/ (used in emailed links). */
+function site_url(): string
+{
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    $dir  = rtrim(str_replace('\\', '/', dirname(dirname($_SERVER['SCRIPT_NAME'] ?? '/api/x.php'))), '/');
+    return ($https ? 'https' : 'http') . '://' . $host . $dir . '/';
 }

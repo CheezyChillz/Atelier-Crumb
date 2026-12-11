@@ -2,7 +2,10 @@ const CART_STORAGE_KEY = "crumb_cart_v1";
 const SESSION_STORAGE_KEY = "ac_session";
 const LEGACY_SESSION_STORAGE_KEY = "crumb_session_v1";
 
-const MENU_ITEMS = [
+/* Built-in copy of the menu: used for the hero pictures, and as a fallback
+   if the server cannot be reached. The live menu (prices, stock, hidden
+   items) comes from api/menu.php when the page loads (FR-01.1, FR-01.3). */
+const FALLBACK_MENU = [
   {
     id: "pastry-croissant",
     name: "Classic Butter Croissant",
@@ -140,6 +143,8 @@ const MENU_ITEMS = [
   }
 ];
 
+let MENU_ITEMS = FALLBACK_MENU.map((item) => ({ ...item }));
+
 const HERO_SLIDE_IDS = new Set([
   "pastry-croissant",
   "pastry-pain-chocolat",
@@ -167,7 +172,7 @@ function initializeHeroCarousel() {
   const dots = document.getElementById("heroShowcaseDots");
   if (!image || !dots) return;
 
-  const slides = MENU_ITEMS.filter((item) => HERO_SLIDE_IDS.has(item.id)).map((item) => ({
+  const slides = FALLBACK_MENU.filter((item) => HERO_SLIDE_IDS.has(item.id)).map((item) => ({
     name: item.name,
     image: item.image
   }));
@@ -572,7 +577,8 @@ function handleAddToCart(itemId, buttonEl) {
       id: product.id,
       name: product.name,
       price: product.price,
-      qty: selectedQty
+      qty: selectedQty,
+      image: product.image
     });
   }
 
@@ -718,6 +724,7 @@ function bindEvents() {
   const logoutBtn = document.getElementById("navLogoutBtn");
   if (logoutBtn) {
     logoutBtn.addEventListener("click", () => {
+      apiFetch("logout.php", {});
       localStorage.removeItem(SESSION_STORAGE_KEY);
       localStorage.removeItem(LEGACY_SESSION_STORAGE_KEY);
       sessionStorage.removeItem(SESSION_STORAGE_KEY);
@@ -725,6 +732,69 @@ function bindEvents() {
       syncNavbarAuthState();
       showFeedback("You have been logged out.");
     });
+  }
+}
+
+/* ---------- PHP/MySQL ---------- */
+async function apiFetch(path, body) {
+  const opts = { credentials: "same-origin", headers: { "X-Requested-With": "fetch" } };
+  if (body !== undefined) {
+    opts.method = "POST";
+    opts.headers["Content-Type"] = "application/json";
+    opts.body = JSON.stringify(body);
+  }
+  try {
+    const res = await fetch("api/" + path, opts);
+    const data = await res.json();
+    return { ok: res.ok && data.ok !== false, status: res.status, data };
+  } catch {
+    return { ok: false, status: 0, data: {} };
+  }
+}
+
+/* Loads the live menu. Items keep the same shape as FALLBACK_MENU, with the
+   database id. Carts saved with the old text ids are matched up by name. */
+async function loadMenuFromServer() {
+  const r = await apiFetch("menu.php");
+  if (!r.ok || !Array.isArray(r.data.items)) return false;
+  MENU_ITEMS = r.data.items.map((m) => ({
+    id: String(m.id),
+    name: m.name,
+    category: m.category,
+    price: Number(m.price),
+    stock: Number(m.stock),
+    description: m.description || "",
+    image: m.image || "assets/images/atelier_crumb_logo.jpg"
+  }));
+  const byName = new Map(MENU_ITEMS.map((m) => [m.name.toLowerCase(), m]));
+  const cart = loadCart();
+  let changed = false;
+  cart.forEach((entry) => {
+    const live = MENU_ITEMS.find((m) => m.id === String(entry.id)) || byName.get(String(entry.name).toLowerCase());
+    if (live && (entry.id !== live.id || entry.price !== live.price || !entry.image)) {
+      entry.id = live.id; entry.price = live.price; entry.image = live.image; changed = true;
+    }
+  });
+  if (changed) { localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart)); updateCartBadge(cart); }
+  return true;
+}
+
+/* If PHP says nobody is logged in (session expired, logged out elsewhere), fix the navbar. */
+async function verifySession() {
+  const r = await apiFetch("session.php");
+  if (!r.ok) return;
+  if (!r.data.user) {
+    if (localStorage.getItem(SESSION_STORAGE_KEY) || localStorage.getItem(LEGACY_SESSION_STORAGE_KEY)) {
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+      localStorage.removeItem(LEGACY_SESSION_STORAGE_KEY);
+      sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      sessionStorage.removeItem(LEGACY_SESSION_STORAGE_KEY);
+      syncNavbarAuthState();
+    }
+  } else {
+    const u = r.data.user;
+    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ name: u.name, email: u.email, phone: u.phone, role: u.role }));
+    syncNavbarAuthState();
   }
 }
 
@@ -738,5 +808,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
   bindEvents();
-  renderMenu();
+  // Show the live menu from the database; fall back to the built-in copy if the server is unreachable.
+  loadMenuFromServer().then((ok) => {
+    renderMenu();
+    if (!ok) showFeedback("Could not load the latest menu. Showing the standard menu; stock may be out of date.");
+  });
+  verifySession();
 });
