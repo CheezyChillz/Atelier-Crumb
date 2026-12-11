@@ -1,29 +1,19 @@
 /* ==========================================================
    auth.js - Member 3: register, login, member dashboard, forgot password.
 
-   DEMO MODE: accounts and the session are kept in the browser
-   (localStorage / sessionStorage) so the whole flow is clickable
-   before the PHP/MySQL backend exists. Passwords are stored in
-   plain text here ONLY because it is a throw-away demo.
-   When the backend is ready, replace the four functions marked
-   "BACKEND SWAP" with fetch() calls to PHP endpoints that use
-   prepared statements + password_hash()/password_verify(), and
-   re-validate everything server-side (client checks are for UX only).
+   CONNECTED TO PHP/MySQL: accounts, logins, profiles, order history and
+   password resets all go through the PHP endpoints in /api, which use
+   prepared statements and password_hash()/password_verify() and check
+   every field again on the server (client checks are for UX only).
+   The browser keeps only a small copy of who is logged in (ac_session)
+   so the navbar can show the right links; the real session is PHP's.
    ========================================================== */
 (() => {
   'use strict';
 
-  const USERS_KEY = 'ac_users';
   const SESSION_KEY = 'ac_session';
   const LEGACY_SESSION_KEY = 'crumb_session_v1';
   const CART_KEY = 'crumb_cart_v1';
-  const PREVIEW_MEMBER_PASSWORD = 'Demo1!';
-  const PREVIEW_MEMBER = {
-    name: 'Victoria Ngui',
-    email: 'victoria@ateliercrumb.test',
-    phone: '012-3456789',
-    role: 'customer'
-  };
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -37,19 +27,39 @@
     catch (e) { return false; }
   };
 
-  /* ---------- data layer (BACKEND SWAP) ---------- */
-  function getUsers() {
-    let users = read(localStorage, USERS_KEY, null);
-    if (!Array.isArray(users)) {
-      users = [
-        { name: 'Admin Owner', email: 'admin@ateliercrumb.test', phone: '012-0000000', password: 'Admin1!', role: 'admin', status: 'active' },
-        { name: 'Staff Baker', email: 'staff@ateliercrumb.test', phone: '012-0000001', password: 'Staff1!', role: 'staff', status: 'active' }
-      ];
-      write(localStorage, USERS_KEY, users);
+  /* ---------- talking to PHP ---------- */
+  /* Returns { ok, status, data }. Never throws: a network failure gives status 0. */
+  async function api(path, body) {
+    const opts = { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } };
+    if (body !== undefined) {
+      opts.method = 'POST';
+      opts.headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(body);
     }
-    return users;
+    try {
+      const res = await fetch('api/' + path, opts);
+      let data = {};
+      try { data = await res.json(); } catch (e) { data = {}; }
+      return { ok: res.ok && data.ok !== false, status: res.status, data };
+    } catch (e) {
+      return { ok: false, status: 0, data: { msg: 'Could not reach the server. Check your connection and try again.' } };
+    }
   }
-  const saveUsers = (users) => write(localStorage, USERS_KEY, users);
+  const serverMsg = (r) => (r.data && r.data.msg) || 'Something went wrong. Please try again.';
+
+  /* Puts the server's field errors next to the matching inputs (NFR-14). Returns true if any were shown. */
+  function showFieldErrors(form, errors, aliases = {}) {
+    let first = null;
+    Object.keys(errors || {}).forEach((key) => {
+      const input = form.elements[key] || form.elements[aliases[key]];
+      if (!input) return;
+      setError(input, errors[key]);
+      if (!first) first = input;
+    });
+    if (first) first.focus();
+    return Boolean(first);
+  }
+
   const getSession = () => read(localStorage, SESSION_KEY, null) || read(sessionStorage, SESSION_KEY, null);
   const setSession = (u) => {
     const session = { name: u.name, email: u.email, phone: u.phone, role: u.role };
@@ -57,29 +67,17 @@
     write(sessionStorage, SESSION_KEY, session);
     return saved;
   };
-  const clearSession = () => {
+  const clearLocalSession = () => {
     try { sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* ignore */ }
     try { localStorage.removeItem(SESSION_KEY); } catch (e) { /* ignore */ }
     try { sessionStorage.removeItem(LEGACY_SESSION_KEY); } catch (e) { /* ignore */ }
     try { localStorage.removeItem(LEGACY_SESSION_KEY); } catch (e) { /* ignore */ }
   };
-
-  function getPreviewMember() {
-    const users = getUsers();
-    let member = users.find((user) => user.email === PREVIEW_MEMBER.email);
-    if (!member) {
-      member = { ...PREVIEW_MEMBER, password: PREVIEW_MEMBER_PASSWORD, status: 'active' };
-      users.push(member);
-      saveUsers(users);
-    }
-    return member;
-  }
-
-  function prepareDashboardSession(page) {
-    if (page !== 'member-dashboard' && page !== 'dashboard') return;
-    const session = getSession() || read(localStorage, SESSION_KEY, null);
-    setSession(session || getPreviewMember());
-  }
+  /* Log out everywhere: the PHP session and the browser copy. */
+  const clearSession = () => {
+    clearLocalSession();
+    return api('logout.php', {});
+  };
 
   /* ---------- validation ---------- */
   const RULES = [
@@ -268,8 +266,8 @@
     }
     if (logout) {
       logout.classList.toggle('d-none', !s);
-      logout.addEventListener('click', () => {
-        clearSession();
+      logout.addEventListener('click', async () => {
+        await clearSession();
         location.href = isDashboard ? 'login.html' : 'index.html';
       });
     }
@@ -287,7 +285,7 @@
       out.type = 'button';
       out.className = 'link';
       out.textContent = 'Log out';
-      out.addEventListener('click', () => { clearSession(); location.href = 'index.html'; });
+      out.addEventListener('click', async () => { await clearSession(); location.href = 'index.html'; });
       actions.appendChild(out);
     }
   }
@@ -299,20 +297,24 @@
     const login = $('#loginLink');
     if (login) login.href = withNext('login.html');
 
-    bindForm(form, { name: V.name, fullName: V.name, email: V.email, phone: V.phone, password: V.password, confirm: V.confirm, confirmPassword: V.confirm }, (data) => {
-      const email = data.email.trim().toLowerCase();
-      const users = getUsers();
-      if (users.some((u) => u.email === email)) {
-        const input = form.elements.email;
-        setError(input, 'This email is already registered. Log in instead.');
-        input.focus();
+    bindForm(form, { name: V.name, fullName: V.name, email: V.email, phone: V.phone, password: V.password, confirm: V.confirm, confirmPassword: V.confirm }, async (data) => {
+      const submit = form.querySelector('[type="submit"]');
+      if (submit) submit.disabled = true;
+      const r = await api('register.php', {
+        name: (data.name || data.fullName).trim(),
+        email: data.email.trim().toLowerCase(),
+        phone: data.phone.trim(),
+        password: data.password
+      });
+      if (submit) submit.disabled = false;
+      if (!r.ok) {
+        if (!showFieldErrors(form, r.data.errors, { name: 'fullName' })) showAlert($('#formAlert'), serverMsg(r), 'bad');
         return;
       }
-      const user = { name: (data.name || data.fullName).trim(), email, phone: data.phone.trim(), password: data.password, role: 'customer', status: 'active' };
-      users.push(user);
-      if (!saveUsers(users)) { showAlert($('#formAlert'), 'We could not save your account. Please try again.', 'bad'); return; }
-      setSession(user);
-      showAlert($('#formAlert'), 'Account created. Taking you back to your order...', 'good');
+      setSession(r.data.user);
+      showAlert($('#formAlert'), new URLSearchParams(location.search).get('next') === 'checkout'
+        ? 'Account created. Taking you back to your order...'
+        : 'Account created. Welcome to Atelier Crumb!', 'good');
       setTimeout(() => { location.href = nextUrl(); }, 900);
     });
   }
@@ -328,41 +330,15 @@
       const submit = form.querySelector('[type="submit"]');
       if (submit) submit.disabled = true;
 
-      // 1) Real login through PHP/MySQL (api/login.php) - needed for the admin/staff dashboard.
-      let res = null;
-      let body = null;
-      try {
-        res = await fetch('api/login.php', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'fetch' },
-          body: JSON.stringify({ email, password: data.password })
-        });
-        body = await res.json();
-      } catch (e) { body = null; }
+      // Login through PHP/MySQL (api/login.php) for customers, staff and admin.
+      const r = await api('login.php', { email, password: data.password });
       if (submit) submit.disabled = false;
-
-      if (body && body.ok) {
-        setSession(body.user);
-        location.href = body.user.role === 'customer' ? nextUrl() : 'admin_dashboard.html';
+      if (r.ok) {
+        setSession(r.data.user);
+        location.href = r.data.user.role === 'customer' ? nextUrl() : 'admin_dashboard.html';
         return;
       }
-
-      // 2) Email not in the database: fall back to customer accounts that were registered
-      //    in this browser (demo), until register.html is connected to PHP.
-      //    Staff and admin accounts never use this fallback.
-      if (!body || body.reason === 'unknown') {
-        const user = getUsers().find((u) => u.email === email && u.password === data.password && u.role === 'customer');
-        if (user) {
-          if (user.status === 'inactive') { showAlert($('#formAlert'), 'This account has been deactivated. Contact the cafe.', 'bad'); return; }
-          setSession(user);
-          location.href = nextUrl();
-          return;
-        }
-      }
-      const msg = body && body.msg ? body.msg
-        : 'Could not reach the server. Check your connection and try again.';
-      showAlert($('#formAlert'), msg, 'bad');
+      showAlert($('#formAlert'), serverMsg(r), 'bad');
     });
 
     const demoCredentials = {
@@ -391,19 +367,107 @@
   /* ---------- page: forgot password (FR-02.8, low priority) ---------- */
   function initForgot() {
     const form = $('#forgotForm');
-    bindForm(form, { email: V.email }, () => {
-      // BACKEND SWAP: POST the email to PHP, which sends a reset link with PHPMailer.
-      // The message is the same whether or not the email exists, so it does not reveal who has an account.
+    const token = new URLSearchParams(location.search).get('token');
+    if (token) { initReset(form, token); return; }
+
+    bindForm(form, { email: V.email }, async (data) => {
+      const submit = form.querySelector('[type="submit"]');
+      if (submit) submit.disabled = true;
+      // PHP emails a reset link with PHPMailer. The message is the same whether or not
+      // the email exists, so the page does not reveal who has an account.
+      const r = await api('password_reset.php', { action: 'request', email: data.email.trim().toLowerCase() });
+      if (submit) submit.disabled = false;
+      if (!r.ok) {
+        if (!showFieldErrors(form, r.data.errors)) showAlert($('#formAlert'), serverMsg(r), 'bad');
+        return;
+      }
       form.reset();
-      showAlert($('#formAlert'), 'If that email is registered, a reset link is on its way. Check your inbox.', 'good');
+      showAlert($('#formAlert'), r.data.msg, 'good');
+    });
+  }
+
+  /* Second half of FR-02.8: the link in the email opens forgot_password.html?token=...
+     and this swaps the email form for a "choose a new password" form. */
+  async function initReset(emailForm, token) {
+    const panel = emailForm.closest('section') || emailForm.parentElement;
+    const heading = $('h1', panel);
+    const sub = $('.auth-sub', panel);
+    if (heading) heading.textContent = 'Choose a new password';
+    if (sub) sub.textContent = 'Checking your reset link...';
+    emailForm.hidden = true;
+
+    const check = await api('password_reset.php?token=' + encodeURIComponent(token));
+    if (!check.ok || !check.data.valid) {
+      if (sub) sub.textContent = 'This reset link has expired or was already used.';
+      emailForm.hidden = false;
+      history.replaceState(null, '', 'forgot_password.html');
+      showAlert($('#formAlert', emailForm), 'Enter your email again and we will send you a new link.', 'bad');
+      initForgotRequestOnly(emailForm);
+      return;
+    }
+    if (sub) sub.textContent = 'Your new password must follow the rules below.';
+
+    const form = document.createElement('form');
+    form.id = 'resetForm';
+    form.noValidate = true;
+    form.innerHTML = `
+      <div id="resetAlert" class="form-alert" role="alert" aria-live="polite"></div>
+      <div class="mb-3">
+        <label for="newPassword" class="form-label">New password</label>
+        <div class="input-group has-validation">
+          <input type="password" class="form-control form-control-brand" id="newPassword" name="newPassword" autocomplete="new-password" maxlength="8">
+          <button class="btn btn-outline-brand toggle-pw" type="button" data-target="newPassword" data-label="new password" aria-label="Show new password" aria-pressed="false">Show</button>
+          <div class="invalid-feedback" id="newPassword-error"></div>
+        </div>
+        <ul class="rules" id="resetPwRules" aria-label="Password rules" aria-live="polite"></ul>
+      </div>
+      <div class="mb-4">
+        <label for="confirm" class="form-label">Confirm new password</label>
+        <div class="input-group has-validation">
+          <input type="password" class="form-control form-control-brand" id="confirm" name="confirm" autocomplete="new-password" maxlength="8">
+          <button class="btn btn-outline-brand toggle-pw" type="button" data-target="confirm" data-label="confirm password" aria-label="Show confirm password" aria-pressed="false">Show</button>
+          <div class="invalid-feedback" id="confirm-error"></div>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-brand w-100">Save new password</button>`;
+    emailForm.after(form);
+    bindToggles(form);
+    bindChecklist($('#newPassword', form), $('#resetPwRules', form));
+    bindForm(form, { newPassword: V.newPassword, confirm: V.confirm }, async (data) => {
+      const submit = form.querySelector('[type="submit"]');
+      submit.disabled = true;
+      const r = await api('password_reset.php', { action: 'reset', token, newPassword: data.newPassword });
+      if (!r.ok) {
+        submit.disabled = false;
+        if (!showFieldErrors(form, r.data.errors)) showAlert($('#resetAlert', form), serverMsg(r), 'bad');
+        return;
+      }
+      history.replaceState(null, '', 'forgot_password.html');
+      showAlert($('#resetAlert', form), r.data.msg + ' Taking you to log in...', 'good');
+      setTimeout(() => { location.href = 'login.html'; }, 1500);
+    });
+    $('#newPassword', form).focus();
+  }
+
+  function initForgotRequestOnly(form) {
+    bindForm(form, { email: V.email }, async (data) => {
+      const r = await api('password_reset.php', { action: 'request', email: data.email.trim().toLowerCase() });
+      if (!r.ok) { if (!showFieldErrors(form, r.data.errors)) showAlert($('#formAlert'), serverMsg(r), 'bad'); return; }
+      form.reset();
+      showAlert($('#formAlert'), r.data.msg, 'good');
     });
   }
 
   /* ---------- page: member dashboard ---------- */
-  function initDashboard() {
-    const s = getSession() || PREVIEW_MEMBER;
-    if (!getSession()) setSession(s);
-    if (!s || s.role !== 'customer') { location.replace('login.html'); return; }
+  async function initDashboard() {
+    // The PHP session decides who is logged in; the browser copy only drives the navbar.
+    const me = await api('profile.php');
+    if (!me.ok || !me.data.user || me.data.user.role !== 'customer') {
+      clearLocalSession();
+      location.replace(me.ok ? 'admin_dashboard.html' : 'login.html');
+      return;
+    }
+    setSession(me.data.user);
 
     const status = $('#dashStatus');
     const money = (n) => 'RM ' + Number(n).toFixed(2);
@@ -418,11 +482,7 @@
       { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]
     ));
     const previewHint = $('#previewPasswordHint');
-    if (previewHint) {
-      const users = read(localStorage, USERS_KEY, []);
-      const previewUser = Array.isArray(users) && users.find((user) => user.email === PREVIEW_MEMBER.email);
-      previewHint.hidden = !previewUser || previewUser.password !== PREVIEW_MEMBER_PASSWORD;
-    }
+    if (previewHint) previewHint.hidden = true;
 
     function renderProfile() {
       const cur = getSession();
@@ -432,31 +492,17 @@
       $('#avatar').textContent = cur.name.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
     }
 
-    // BACKEND SWAP: Replace the localStorage reads with the member-orders API or a WebSocket subscription.
-    function readMemberOrders() {
-      const email = String((getSession() || s).email || '').trim().toLowerCase();
-      const sharedOrders = read(localStorage, 'ac_orders', []);
-      const lastCheckout = read(localStorage, 'crumb_last_order_v1', null);
-      const orders = Array.isArray(sharedOrders)
-        ? sharedOrders.filter((order) => order && order.customer
-          && String(order.customer.email || '').trim().toLowerCase() === email)
-        : [];
-      if (lastCheckout && lastCheckout.number && Array.isArray(lastCheckout.items)) {
-        const orderNo = String(lastCheckout.number);
-        const sharedOrder = Array.isArray(sharedOrders)
-          ? sharedOrders.find((order) => order && String(order.no) === orderNo)
-          : null;
-        const checkoutEmail = String(lastCheckout.customer && lastCheckout.customer.email || '').trim().toLowerCase();
-        if (checkoutEmail === email || (sharedOrder && !(sharedOrder.customer && sharedOrder.customer.email))) {
-          const index = orders.findIndex((order) => String(order.no) === orderNo);
-          const mergedOrder = sharedOrder
-            ? { ...lastCheckout, ...sharedOrder, no: orderNo, number: orderNo, items: sharedOrder.items || lastCheckout.items }
-            : { ...lastCheckout, no: orderNo, number: orderNo, status: lastCheckout.status || 'Received' };
-          if (index >= 0) orders[index] = mergedOrder;
-          else orders.push(mergedOrder);
-        }
-      }
-      return orders.sort((a, b) => String(b.createdAt || b.pickupDate || '').localeCompare(String(a.createdAt || a.pickupDate || '')));
+    /* The member's own orders from api/my_orders.php (FR-02.6). */
+    let memberOrders = [];
+    let loadingOrders = false;
+    async function loadMemberOrders() {
+      if (loadingOrders) return memberOrders;
+      loadingOrders = true;
+      const r = await api('my_orders.php');
+      loadingOrders = false;
+      if (r.status === 401) { clearLocalSession(); location.replace('login.html'); return memberOrders; }
+      if (r.ok) memberOrders = r.data.orders;
+      return memberOrders;
     }
 
     function formatPickupDate(value) {
@@ -497,10 +543,10 @@
       container.querySelector('[data-order-refresh]').addEventListener('click', renderOrders);
     }
 
-    function renderOrders() {
+    async function renderOrders() {
+      const orders = await loadMemberOrders();
       const body = $('#orderBody');
       body.innerHTML = '';
-      const orders = readMemberOrders();
       const spotlightOrder = orders.find((order) => activeStatuses.includes(order.status)) || orders[0];
       renderOrderSpotlight(spotlightOrder);
       $('#orderEmpty').hidden = orders.length > 0;
@@ -539,9 +585,6 @@
       });
     }
 
-    window.addEventListener('storage', (event) => {
-      if (event.key === null || event.key === 'ac_orders' || event.key === 'crumb_last_order_v1') renderOrders();
-    });
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) renderOrders();
     });
@@ -562,17 +605,10 @@
       editForm.elements.name.focus();
     });
     $$('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
-    bindForm(editForm, { name: V.name, phone: V.phone }, (data) => {
-      const cur = getSession();
-      const users = getUsers();
-      const u = users.find((x) => x.email === cur.email);
-      const updated = { ...cur, name: data.name.trim(), phone: data.phone.trim() };
-      if (u) {
-        u.name = updated.name;
-        u.phone = updated.phone;
-        saveUsers(users);
-      }
-      setSession(u || updated);
+    bindForm(editForm, { name: V.name, phone: V.phone }, async (data) => {
+      const r = await api('profile.php', { action: 'update', name: data.name.trim(), phone: data.phone.trim() });
+      if (!r.ok) { if (!showFieldErrors(editForm, r.data.errors)) showAlert($('.form-alert', editForm) || status, serverMsg(r), 'bad'); return; }
+      setSession(r.data.user);
       editDlg.close(); renderProfile(); flash('Profile updated.');
     });
 
@@ -591,22 +627,14 @@
       pwDlg.showModal();
       pwForm.elements.current.focus();
     });
-    bindForm(pwForm, { current: V.current, newPassword: V.newPassword, confirm: V.confirm }, (data) => {
-      const cur = getSession();
-      const users = getUsers();
-      const u = users.find((x) => x.email === cur.email);
-      if (!u || u.password !== data.current) {
-        setError(pwForm.elements.current, 'Current password is incorrect.');
-        pwForm.elements.current.focus();
-        return;
-      }
-      u.password = data.newPassword; saveUsers(users);
-      if (previewHint) previewHint.hidden = true;
+    bindForm(pwForm, { current: V.current, newPassword: V.newPassword, confirm: V.confirm }, async (data) => {
+      const r = await api('profile.php', { action: 'password', current: data.current, newPassword: data.newPassword });
+      if (!r.ok) { if (!showFieldErrors(pwForm, r.data.errors)) showAlert($('.form-alert', pwForm) || status, serverMsg(r), 'bad'); return; }
       pwDlg.close(); flash('Password changed.');
     });
 
     const logout = $('#logoutBtn');
-    if (logout) logout.addEventListener('click', () => { clearSession(); location.href = 'login.html'; });
+    if (logout) logout.addEventListener('click', async () => { await clearSession(); location.href = 'login.html'; });
 
     renderProfile();
     renderOrders();
@@ -615,7 +643,6 @@
   /* ---------- boot ---------- */
   document.addEventListener('DOMContentLoaded', () => {
     const page = document.body.dataset.page;
-    prepareDashboardSession(page);
     initNav();
     bindToggles();
     if (page === 'register') initRegister();
