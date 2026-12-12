@@ -77,7 +77,10 @@ function send_order_email(PDO $pdo, int $orderId, string $type): array
                    . '<td align="right">RM ' . number_format($it['quantity'] * $it['unit_price'], 2) . '</td></tr>';
         }
 
-        if ($type === 'Ready for Pick-up') {
+        if ($type === 'Ready for Pick-up' && $o['order_type'] === 'Dine-in') {
+            $subject = 'Your order #' . $o['order_no'] . ' is ready';
+            $intro   = 'Good news! Your order is ready. Please collect it at the counter and enjoy it at the cafe.';
+        } elseif ($type === 'Ready for Pick-up') {
             $subject = 'Your order #' . $o['order_no'] . ' is ready for pick-up';
             $intro   = 'Good news! Your order is ready. Please collect it at the counter.';
         } else {

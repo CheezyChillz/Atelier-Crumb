@@ -1,4 +1,3 @@
--- Run this ONCE on an existing Atelier Crumb database to support Dine-in orders.
 
 ALTER TABLE orders
     MODIFY slot_id INT UNSIGNED NULL,

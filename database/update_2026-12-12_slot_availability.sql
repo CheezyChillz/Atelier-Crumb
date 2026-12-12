@@ -1,4 +1,3 @@
--- Run this ONCE on an existing Atelier Crumb database.
 
 CREATE TABLE IF NOT EXISTS pickup_slot_settings (
     start_time  TIME NOT NULL,
