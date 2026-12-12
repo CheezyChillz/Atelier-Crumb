@@ -527,14 +527,17 @@
       }).join('');
       const items = Array.isArray(order.items) ? order.items : [];
       const itemRows = items.map((item) => `<li><span>${Number(item.qty) || 0} × ${escapeHtml(item.name)}</span><strong>${money((Number(item.price) || 0) * (Number(item.qty) || 0))}</strong></li>`).join('');
-      const pickup = `${formatPickupDate(order.pickupDate)}${order.pickupSlot ? ` · ${escapeHtml(order.pickupSlot)}` : ''}`;
+      const orderType = order.orderType || 'Take-out';
+      const pickup = orderType === 'Dine-in'
+        ? 'Enjoy at the cafe'
+        : `${formatPickupDate(order.pickupDate)}${order.pickupSlot ? ` · ${escapeHtml(order.pickupSlot)}` : ''}`;
       const orderNo = order.no || order.number || '';
       container.innerHTML = `<article class="order-spotlight${status === 'Ready for Pick-up' ? ' is-ready' : ''}${cancelled ? ' is-cancelled' : ''}">
         <div class="order-spotlight-heading">
           <div><p class="order-spotlight-kicker">Fresh from our ovens</p><h3 class="brand-font">Your order, in the making</h3></div>
           <div class="order-live-controls"><span class="order-live"><i aria-hidden="true"></i>Live status</span><button class="btn btn-outline-brand btn-sm" type="button" data-order-refresh>Refresh</button></div>
         </div>
-        <div class="order-spotlight-meta"><span><small>Order</small><strong>#${escapeHtml(orderNo)}</strong></span><span><small>Scheduled pick-up</small><strong>${pickup}</strong></span></div>
+        <div class="order-spotlight-meta"><span><small>Order</small><strong>#${escapeHtml(orderNo)}</strong></span><span><small>Order type</small><strong>${escapeHtml(orderType)}</strong></span><span><small>${orderType === 'Dine-in' ? 'Service' : 'Scheduled pick-up'}</small><strong>${pickup}</strong></span></div>
         ${cancelled
           ? `<p class="order-cancel-notice"><span class="order-cancel-badge">Cancelled</span><span>This order was cancelled and is no longer being prepared. Please contact the bakery if you need help.</span></p>`
           : `<ol class="order-stepper" aria-label="Order progress">${steps}</ol>`}

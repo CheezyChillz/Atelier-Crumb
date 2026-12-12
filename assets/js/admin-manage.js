@@ -16,6 +16,50 @@
 
   const state = { cat: 'All', search: '', editingImage: '', imageFile: null, deleteId: null };
 
+  function renderPickupSlotSettings() {
+    const availability = S.getPickupSlotAvailability();
+    $('pickupSlotSettings').innerHTML = S.SLOTS.map((slot, index) => {
+      const available = availability[slot];
+      return `<div class="pickup-slot-setting">
+        <strong>${esc(slot)}</strong>
+        <label class="form-check form-switch mb-0">
+          <input class="form-check-input" type="checkbox" role="switch" data-pickup-slot="${esc(slot)}" id="pickupSlotToggle${index}" ${available ? 'checked' : ''} aria-label="${esc(slot)}: ${available ? 'Available' : 'Not available'}">
+          <span class="form-check-label">${available ? 'Available' : 'Not available'}</span>
+        </label>
+      </div>`;
+    }).join('');
+  }
+
+  function bindPickupSlotSettings() {
+    $('pickupSlotSettings').addEventListener('change', async (event) => {
+      const toggle = event.target.closest('[data-pickup-slot]');
+      if (!toggle) return;
+      toggle.disabled = true;
+      try {
+        await S.savePickupSlotAvailability(toggle.dataset.pickupSlot, toggle.checked);
+        renderPickupSlotSettings();
+        S.toast(toggle.dataset.pickupSlot + ' is ' + (toggle.checked ? 'Available.' : 'Not available.'), 'good');
+      } catch (err) {
+        renderPickupSlotSettings();
+        S.toast(err.message, 'bad');
+      }
+    });
+  }
+
+  async function syncPickupSlotAvailability() {
+    try {
+      const response = await S.api('slots.php');
+      const availability = {};
+      response.slots.forEach((slot) => {
+        availability[slot.label] = slot.status === 'Available';
+      });
+      S.replacePickupSlotAvailability(availability);
+      renderPickupSlotSettings();
+    } catch (err) {
+      // Local settings remain usable when PHP or the database is unavailable.
+    }
+  }
+
   /* ---------------- form helpers (same idea as auth.js, NFR-14) ---------------- */
   function setError(input, msg) {
     const box = $(input.id + '-error');
@@ -348,6 +392,9 @@
     if (!session) return;
     if (session.role !== 'admin') { location.replace('admin_dashboard.html'); return; }
     S.initSidebar(session);
+    bindPickupSlotSettings();
+    renderPickupSlotSettings();
+    syncPickupSlotAvailability();
     bindMenu();
     bindItemForm();
     bindAccounts();

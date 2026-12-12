@@ -30,16 +30,17 @@
   const tomorrowIso = () => S.isoDate(S.addDays(new Date(), 1));
   const prettyDate = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' });
   const shortDate = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('en-MY', { day: 'numeric', month: 'short' });
-  const sortByPickup = (a, b) => (a.pickupDate.localeCompare(b.pickupDate))
+  const orderDay = (order) => order.pickupDate || (order.orderType === 'Dine-in' && order.createdAt ? order.createdAt.slice(0, 10) : '');
+  const sortByPickup = (a, b) => (orderDay(a).localeCompare(orderDay(b)))
     || (S.slotStartMinutes(a.pickupSlot) - S.slotStartMinutes(b.pickupSlot))
     || a.createdAt.localeCompare(b.createdAt);
 
   /* ---------------- overview cards ---------------- */
   function renderStats(orders) {
     const today = todayIso();
-    const active = orders.filter((o) => o.pickupDate >= today && (o.status === 'Received' || o.status === 'Preparing'));
+    const active = orders.filter((o) => orderDay(o) >= today && (o.status === 'Received' || o.status === 'Preparing'));
     const ready = orders.filter((o) => o.status === 'Ready for Pick-up');
-    const todays = orders.filter((o) => o.pickupDate === today && o.status !== 'Cancelled');
+    const todays = orders.filter((o) => orderDay(o) === today && o.status !== 'Cancelled');
     const low = S.getMenu().filter((m) => m.available && m.stock <= 5);
     $('statActive').textContent = active.length;
     $('statReady').textContent = ready.length;
@@ -55,9 +56,9 @@
     const today = todayIso();
     const tomorrow = tomorrowIso();
     return orders.filter((o) => {
-      if (state.queueDay === 'today' && o.pickupDate !== today) return false;
-      if (state.queueDay === 'tomorrow' && o.pickupDate !== tomorrow) return false;
-      if (state.queueDay === 'upcoming' && o.pickupDate < today) return false;
+      if (state.queueDay === 'today' && orderDay(o) !== today) return false;
+      if (state.queueDay === 'tomorrow' && orderDay(o) !== tomorrow) return false;
+      if (state.queueDay === 'upcoming' && orderDay(o) < today) return false;
       if (state.queueStatus === 'active') return S.ACTIVE_STATUSES.includes(o.status);
       if (state.queueStatus === 'done') return o.status === 'Collected' || o.status === 'Cancelled';
       return o.status === state.queueStatus;
@@ -73,8 +74,12 @@
       const options = S.STATUSES.map((st) => `<option value="${esc(st)}"${st === o.status ? ' selected' : ''}>${esc(st)}</option>`).join('');
       const items = o.items.map((it) => `<li>${Number(it.qty)} × ${esc(it.name)}</li>`).join('');
       const notes = o.notes ? `<div class="order-note"><span>Note:</span> ${esc(o.notes)}</div>` : '';
+      const orderType = o.orderType || 'Take-out';
+      const pickupDetails = orderType === 'Dine-in'
+        ? 'Enjoy at the cafe'
+        : `${esc(o.pickupSlot || 'No pickup slot')} · ${o.pickupDate ? esc(shortDate(o.pickupDate)) : 'No date'}`;
       return `<tr class="${isNew ? 'row-new' : ''}" data-order="${esc(o.no)}">
-        <td data-label="Pick-up"><strong>${esc(o.pickupSlot)}</strong><div class="small text-muted">${esc(shortDate(o.pickupDate))}</div></td>
+        <td data-label="Pick-up"><strong>${esc(orderType)}</strong><div class="small text-muted">${pickupDetails}</div></td>
         <td data-label="Order"><strong>#${esc(o.no)}</strong>${isNew ? ' <span class="new-badge">New</span>' : ''}<div class="small text-muted">${esc(o.customer && o.customer.name)}</div></td>
         <td data-label="Items"><ul class="item-list">${items}</ul>${notes}</td>
         <td data-label="Total" class="text-end">${S.money(o.total)}</td>
@@ -217,12 +222,12 @@
 
   /* ---------------- sales, charts and transactions (admin only) ---------------- */
   function rangeData(from, to) {
-    const inRange = S.getOrders().filter((o) => o.pickupDate >= from && o.pickupDate <= to);
+    const inRange = S.getOrders().filter((o) => orderDay(o) >= from && orderDay(o) <= to);
     const paid = inRange.filter((o) => o.status !== 'Cancelled');
     const days = [];
     for (let d = new Date(from + 'T12:00:00'); S.isoDate(d) <= to; d = S.addDays(d, 1)) days.push(S.isoDate(d));
     const byDay = new Map(days.map((d) => [d, { revenue: 0, orders: 0 }]));
-    paid.forEach((o) => { const r = byDay.get(o.pickupDate); if (r) { r.revenue += o.total; r.orders += 1; } });
+    paid.forEach((o) => { const r = byDay.get(orderDay(o)); if (r) { r.revenue += o.total; r.orders += 1; } });
     const items = new Map();
     paid.forEach((o) => o.items.forEach((it) => {
       const r = items.get(it.id) || { name: it.name, qty: 0, revenue: 0 };
@@ -263,10 +268,10 @@
     $('kpiCancelled').textContent = data.cancelled;
     drawCharts(data);
 
-    const rows = data.inRange.slice().sort((a, b) => b.pickupDate.localeCompare(a.pickupDate) || b.no.localeCompare(a.no));
+    const rows = data.inRange.slice().sort((a, b) => orderDay(b).localeCompare(orderDay(a)) || b.no.localeCompare(a.no));
     $('txBody').innerHTML = rows.map((o) => `<tr>
       <td data-label="Order">#${esc(o.no)}</td>
-      <td data-label="Pick-up date">${esc(shortDate(o.pickupDate))}</td>
+      <td data-label="Pick-up date">${o.orderType === 'Dine-in' ? 'Dine-in' : esc(shortDate(o.pickupDate))}</td>
       <td data-label="Customer">${esc(o.customer && o.customer.name)}</td>
       <td data-label="Amount" class="text-end">${S.money(o.total)}</td>
       <td data-label="Payment">${esc(o.payment)}</td>

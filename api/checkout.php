@@ -3,7 +3,7 @@
    api/checkout.php - place an order (FR-03.1 to FR-03.9)
 
    POST api/checkout.php
-     { items: [{id, qty}], slotId, notes, paymentMethod }
+     { items: [{id, qty}], orderType, slotId, notes, paymentMethod }
 
    Members only (C-11). Prices and stock always come from the database,
    never from the browser. The order, its items, the dummy payment and the
@@ -23,12 +23,14 @@ const PAYMENT_METHODS = ['Card', 'Online Banking', 'E-Wallet'];
 
 /* ---------- read and tidy the request ---------- */
 $in      = input();
-$slotId  = (int) ($in['slotId'] ?? 0);
+$orderType = str_in('orderType', 20) ?: 'Take-out';
+$slotId  = $orderType === 'Take-out' ? (int) ($in['slotId'] ?? 0) : null;
 $notes   = str_in('notes', 500);
 $method  = str_in('paymentMethod', 30) ?: 'Card';
 $rawItems = is_array($in['items'] ?? null) ? $in['items'] : [];
 
 if (!in_array($method, PAYMENT_METHODS, true)) fail('Choose a payment method.', 422);
+if (!in_array($orderType, ['Dine-in', 'Take-out'], true)) fail('Choose Dine-in or Take-out.', 422);
 
 $wanted = [];                                   // item_id => quantity (duplicates merged)
 foreach ($rawItems as $it) {
@@ -40,24 +42,33 @@ foreach ($rawItems as $it) {
 if (!$wanted)            fail('Your cart is empty.', 422);
 if (count($wanted) > 30) fail('Too many different items in one order.', 422);
 foreach ($wanted as $qty) if ($qty > 99) fail('Please order at most 99 of one item.', 422);
-if ($slotId <= 0)        fail('Choose an available pick-up slot.', 422, ['field' => 'slot']);
+if ($orderType === 'Take-out' && $slotId <= 0) fail('Choose an available pick-up slot.', 422, ['field' => 'slot']);
 
 /* ---------- save everything in one transaction ---------- */
 $pdo->beginTransaction();
 try {
-    // Lock the slot so two checkouts cannot both take its last place.
-    $st = $pdo->prepare('SELECT slot_id, slot_date, start_time, end_time, max_orders FROM pickup_slots WHERE slot_id = ? FOR UPDATE');
-    $st->execute([$slotId]);
-    $slot = $st->fetch();
-    if (!$slot || !bookable_date($slot['slot_date']) || slot_closed($slot['slot_date'], $slot['start_time'])) {
-        $pdo->rollBack();
-        fail('That pick-up slot is no longer available. Please choose another.', 409, ['field' => 'slot']);
-    }
-    $cnt = $pdo->prepare("SELECT COUNT(*) FROM orders WHERE slot_id = ? AND order_status <> 'Cancelled'");
-    $cnt->execute([$slotId]);
-    if ((int) $cnt->fetchColumn() >= (int) $slot['max_orders']) {
-        $pdo->rollBack();
-        fail('That pick-up slot just filled up. Please choose another.', 409, ['field' => 'slot']);
+    if ($orderType === 'Take-out') {
+        // Lock the slot so two checkouts cannot both take its last place.
+        $st = $pdo->prepare(
+            'SELECT s.slot_id, s.slot_date, s.start_time, s.end_time, s.max_orders,
+                    COALESCE(ps.availability, "Available") AS availability
+             FROM pickup_slots s
+             LEFT JOIN pickup_slot_settings ps ON ps.start_time = s.start_time
+             WHERE s.slot_id = ? FOR UPDATE'
+        );
+        $st->execute([$slotId]);
+        $slot = $st->fetch();
+        if (!$slot || $slot['availability'] !== 'Available'
+            || !bookable_date($slot['slot_date']) || slot_closed($slot['slot_date'], $slot['start_time'])) {
+            $pdo->rollBack();
+            fail('That pick-up slot is no longer available. Please choose another.', 409, ['field' => 'slot']);
+        }
+        $cnt = $pdo->prepare("SELECT COUNT(*) FROM orders WHERE slot_id = ? AND order_status <> 'Cancelled'");
+        $cnt->execute([$slotId]);
+        if ((int) $cnt->fetchColumn() >= (int) $slot['max_orders']) {
+            $pdo->rollBack();
+            fail('That pick-up slot just filled up. Please choose another.', 409, ['field' => 'slot']);
+        }
     }
 
     // Lock the menu rows and check every line against real stock.
@@ -96,9 +107,9 @@ try {
         $exists->execute([$orderNo]);
     } while ((int) $exists->fetchColumn() > 0);
 
-    $pdo->prepare('INSERT INTO orders (order_no, user_id, slot_id, order_notes, total_amount, order_status)
-                   VALUES (?, ?, ?, ?, ?, ?)')
-        ->execute([$orderNo, $me['user_id'], $slotId, $notes !== '' ? $notes : null, $total, 'Received']);
+    $pdo->prepare('INSERT INTO orders (order_no, user_id, slot_id, order_type, order_notes, total_amount, order_status)
+                   VALUES (?, ?, ?, ?, ?, ?, ?)')
+        ->execute([$orderNo, $me['user_id'], $slotId, $orderType, $notes !== '' ? $notes : null, $total, 'Received']);
     $orderId = (int) $pdo->lastInsertId();
 
     $addItem = $pdo->prepare('INSERT INTO order_items (order_id, item_id, quantity, unit_price) VALUES (?, ?, ?, ?)');

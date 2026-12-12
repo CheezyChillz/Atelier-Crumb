@@ -21,6 +21,7 @@
 
   const API = 'api/';
   const SEEN_KEY = 'ac_seen_orders';          // per-browser "already looked at" marks for the New badge
+  const PICKUP_AVAILABILITY_KEY = 'ac_pickup_slot_availability';
   const NEW_FOR_MS = 30 * 60 * 1000;          // an order counts as new for 30 minutes
 
   const STATUSES = ['Received', 'Preparing', 'Ready for Pick-up', 'Collected', 'Cancelled'];
@@ -32,6 +33,7 @@
     '9:00–10:00 AM', '10:00–11:00 AM', '11:00 AM–12:00 PM', '12:00–1:00 PM',
     '2:00–3:00 PM', '3:00–4:00 PM', '4:00–5:00 PM', '5:00–6:00 PM'
   ];
+  const DEFAULT_PICKUP_AVAILABILITY = Object.fromEntries(SLOTS.map((slot) => [slot, true]));
 
   /* ---------- small helpers ---------- */
   const read = (key, fallback) => {
@@ -42,6 +44,51 @@
     try { localStorage.setItem(key, JSON.stringify(value)); return true; }
     catch (e) { return false; }
   };
+
+  function getPickupSlotAvailability() {
+    const saved = read(PICKUP_AVAILABILITY_KEY, {});
+    return SLOTS.reduce((availability, slot) => {
+      availability[slot] = saved && typeof saved[slot] === 'boolean'
+        ? saved[slot]
+        : DEFAULT_PICKUP_AVAILABILITY[slot];
+      return availability;
+    }, {});
+  }
+
+  function setPickupSlotAvailability(slot, available) {
+    if (!SLOTS.includes(slot) || typeof available !== 'boolean') {
+      throw new Error('Choose a valid pickup slot and availability.');
+    }
+    const availability = getPickupSlotAvailability();
+    availability[slot] = available;
+    if (!write(PICKUP_AVAILABILITY_KEY, availability)) {
+      throw new Error('Pickup slot availability could not be saved in this browser.');
+    }
+    return availability;
+  }
+
+  function replacePickupSlotAvailability(availability) {
+    const next = SLOTS.reduce((result, slot) => {
+      result[slot] = availability && typeof availability[slot] === 'boolean'
+        ? availability[slot]
+        : DEFAULT_PICKUP_AVAILABILITY[slot];
+      return result;
+    }, {});
+    if (!write(PICKUP_AVAILABILITY_KEY, next)) {
+      throw new Error('Pickup slot availability could not be saved in this browser.');
+    }
+    return next;
+  }
+
+  async function savePickupSlotAvailability(slot, available) {
+    const availability = setPickupSlotAvailability(slot, available);
+    const payload = Object.fromEntries(SLOTS.map((label) => [
+      label,
+      availability[label] ? 'Available' : 'Not available'
+    ]));
+    await api('slots.php', { action: 'availability', availability: payload });
+    return availability;
+  }
 
   const pad = (n) => String(n).padStart(2, '0');
   const isoDate = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -312,6 +359,7 @@
 
   global.AdminStore = {
     STATUSES, ACTIVE_STATUSES, CATEGORIES, SLOTS,
+    getPickupSlotAvailability, setPickupSlotAvailability, replacePickupSlotAvailability, savePickupSlotAvailability,
     api, read, write, isoDate, addDays, round2, money, escapeHtml, statusClass, stockLabel, slotStartMinutes,
     getSession, clearSession, logout, requireRole, initSidebar, toast,
     loadUsers, getUsers, setUserStatus, addStaff,

@@ -86,14 +86,23 @@ CREATE TABLE pickup_slots (
     UNIQUE KEY uq_pickup_slots (slot_date, start_time)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Admin-controlled availability applies to the same time slot on every date.
+CREATE TABLE pickup_slot_settings (
+    start_time  TIME NOT NULL,
+    availability ENUM('Available','Not available') NOT NULL DEFAULT 'Available',
+    updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (start_time)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ---------------------------------------------------------------------
--- ORDER   (USER 1 --- 0..* ORDER, PICKUP_SLOT 1 --- 0..* ORDER)
+-- ORDER   (USER 1 --- 0..* ORDER, PICKUP_SLOT 1 --- 0..* TAKE-OUT ORDER)
 -- ---------------------------------------------------------------------
 CREATE TABLE orders (
     order_id       INT UNSIGNED NOT NULL AUTO_INCREMENT,
     order_no       VARCHAR(20)  NOT NULL,              -- e.g. AC-20261211-0001
     user_id        INT UNSIGNED NOT NULL,
-    slot_id        INT UNSIGNED NOT NULL,
+    slot_id        INT UNSIGNED NULL,
+    order_type     ENUM('Dine-in','Take-out') NOT NULL DEFAULT 'Take-out',
     order_notes    VARCHAR(500) NULL,                  -- FR-03.1
     total_amount   DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     order_status   ENUM('Received','Preparing','Ready for Pick-up','Collected','Cancelled')

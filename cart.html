@@ -9,17 +9,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/style.css">
-  <style>
-    .checkout-step { color:var(--color-text-muted); font-size:.9rem; }
-    .checkout-step.active { color:var(--color-primary); font-weight:700; }
-    .cart-thumb { width:72px;height:72px;object-fit:cover;border-radius:var(--radius-sm);background:var(--color-bg); }
-    .slot-option { display:flex;align-items:center;gap:.55rem;padding:.75rem;border:1px solid var(--color-border);border-radius:var(--radius-sm);cursor:pointer;height:100%; }
-    .slot-option:has(input:checked) { border-color:var(--color-primary);background:rgba(139,69,19,.06); }
-    .slot-option input { accent-color:var(--color-primary); }
-    @media print { .site-navbar,.site-footer,.no-print { display:none!important; } body { background:#fff; } }
-  </style>
 </head>
-<body>
+<body data-page="checkout">
   <nav class="navbar navbar-expand-lg site-navbar sticky-top">
     <div class="container">
       <a class="navbar-brand navbar-brand-logo" href="index.html"><img class="navbar-logo-mark" src="assets/images/atelier_crumb_logo.jpg" alt="Atelier Crumb — Artisan Bakery &amp; Cafe"><span class="brand-lockup-copy"><span class="brand-lockup-title">Atelier Crumb</span><span class="brand-lockup-tagline">Artisan Bakery &amp; Cafe</span></span></a>
@@ -30,7 +21,8 @@
       </div>
     </div>
   </nav>
-  <main class="py-4 py-md-5"><div class="container">
+  <main class="py-4 py-md-5"><div class="container checkout-page">
+    <a class="btn btn-outline-brand checkout-back-link" href="index.html#menu">← Back to Menu</a>
     <div class="mb-4"><h1 class="mb-1">Your cart</h1><p class="mb-0" style="color:var(--color-text-muted)">Review your treats and choose a pickup time.</p></div>
     <div class="d-flex gap-3 mb-4"><span class="checkout-step active">1&nbsp; Cart</span><span class="checkout-step" id="checkoutStep">2&nbsp; Checkout</span></div>
     <div id="cartFeedback" class="alert d-none" role="status"></div>
@@ -38,12 +30,28 @@
     <div id="cartContent" class="row g-4">
       <section class="col-lg-7" aria-label="Cart items"><div class="app-card"><div class="p-3 p-md-4 border-bottom"><h2 class="h4 mb-0">Order items</h2></div><div id="cartItems" class="p-3 p-md-4"></div><div class="px-3 px-md-4 pb-3"><a href="index.html" class="btn btn-outline-brand">Continue shopping</a></div></div></section>
       <aside class="col-lg-5"><div class="app-card p-3 p-md-4 mb-4"><h2 class="h4 mb-3">Pickup &amp; notes</h2>
-        <label class="form-label fw-semibold" for="pickupDate">Pickup date</label><input id="pickupDate" class="form-control form-control-brand mb-3" type="date">
-        <fieldset class="mb-3"><legend class="form-label fw-semibold">Available pickup slots</legend><div class="row g-2" id="pickupSlots"></div></fieldset>
+        <fieldset class="order-type-selector mb-4"><legend class="form-label fw-semibold">How would you like to enjoy your order?</legend><div class="row g-2">
+          <div class="col-6"><label class="order-type-option"><input type="radio" name="orderType" value="Dine-in"><span><strong>Dine-in</strong><small>Enjoy at the cafe</small></span></label></div>
+          <div class="col-6"><label class="order-type-option is-selected"><input type="radio" name="orderType" value="Take-out" checked><span><strong>Take-out</strong><small>Choose a pickup time</small></span></label></div>
+        </div></fieldset>
+        <p id="dineInNote" class="dine-in-note mb-3" hidden>Enjoy at the cafe — we'll prepare your order fresh once placed.</p>
+        <div id="pickupSchedule" class="checkout-pickup-fields">
+          <label class="form-label fw-semibold" for="pickupDate">Pickup date</label><input id="pickupDate" class="form-control form-control-brand mb-3" type="date">
+          <fieldset class="mb-3"><legend class="form-label fw-semibold">Available pickup slots</legend><div class="row g-2" id="pickupSlots" data-ready="true">
+            <div class="col-6"><label class="slot-option" data-slot-card><input type="radio" name="pickupSlot" data-label="9:00–10:00 AM" disabled><span><span class="slot-label">9:00–10:00 AM</span><small class="slot-status">Available</small></span></label></div>
+            <div class="col-6"><label class="slot-option" data-slot-card><input type="radio" name="pickupSlot" data-label="10:00–11:00 AM" disabled><span><span class="slot-label">10:00–11:00 AM</span><small class="slot-status">Available</small></span></label></div>
+            <div class="col-6"><label class="slot-option" data-slot-card><input type="radio" name="pickupSlot" data-label="11:00 AM–12:00 PM" disabled><span><span class="slot-label">11:00 AM–12:00 PM</span><small class="slot-status">Available</small></span></label></div>
+            <div class="col-6"><label class="slot-option" data-slot-card><input type="radio" name="pickupSlot" data-label="12:00–1:00 PM" disabled><span><span class="slot-label">12:00–1:00 PM</span><small class="slot-status">Available</small></span></label></div>
+            <div class="col-6"><label class="slot-option" data-slot-card><input type="radio" name="pickupSlot" data-label="2:00–3:00 PM" disabled><span><span class="slot-label">2:00–3:00 PM</span><small class="slot-status">Available</small></span></label></div>
+            <div class="col-6"><label class="slot-option" data-slot-card><input type="radio" name="pickupSlot" data-label="3:00–4:00 PM" disabled><span><span class="slot-label">3:00–4:00 PM</span><small class="slot-status">Available</small></span></label></div>
+            <div class="col-6"><label class="slot-option" data-slot-card><input type="radio" name="pickupSlot" data-label="4:00–5:00 PM" disabled><span><span class="slot-label">4:00–5:00 PM</span><small class="slot-status">Available</small></span></label></div>
+            <div class="col-6"><label class="slot-option" data-slot-card><input type="radio" name="pickupSlot" data-label="5:00–6:00 PM" disabled><span><span class="slot-label">5:00–6:00 PM</span><small class="slot-status">Available</small></span></label></div>
+          </div><p id="slotAvailabilityMessage" class="small mb-0" aria-live="polite"></p></fieldset>
+        </div>
         <label class="form-label fw-semibold" for="orderNotes">Order notes <span class="fw-normal" style="color:var(--color-text-muted)">(optional)</span></label><textarea id="orderNotes" class="form-control form-control-brand" rows="3" maxlength="300" placeholder="Allergies or pickup instructions"></textarea>
-      </div><div class="app-card p-3 p-md-4"><h2 class="h4 mb-3">Order summary</h2><div class="d-flex justify-content-between mb-2"><span>Subtotal</span><strong id="subtotal">RM 0.00</strong></div><div class="d-flex justify-content-between mb-3"><span>Pickup</span><span>Free</span></div><hr><div class="d-flex justify-content-between fs-5 mb-3"><strong>Total</strong><strong id="total">RM 0.00</strong></div><div id="checkoutArea"><button id="checkoutButton" class="btn btn-brand w-100">Continue to checkout</button></div><p class="small mt-3 mb-0" style="color:var(--color-text-muted)">Payment is a demonstration only. No payment details are collected.</p></div></aside>
+      </div><div class="app-card p-3 p-md-4"><h2 class="h4 mb-3">Order summary</h2><div class="d-flex justify-content-between mb-2"><span>Subtotal</span><strong id="subtotal">RM 0.00</strong></div><div class="d-flex justify-content-between mb-3"><span>Order type</span><strong id="summaryOrderType">Take-out</strong></div><hr><div class="d-flex justify-content-between fs-5 mb-3"><strong>Total</strong><strong id="total">RM 0.00</strong></div><div id="checkoutArea"><button id="checkoutButton" class="btn btn-brand w-100">Continue to checkout</button></div><p class="small mt-3 mb-0" style="color:var(--color-text-muted)">Payment is a demonstration only. No payment details are collected.</p></div></aside>
     </div>
   </div></main>
   <footer class="site-footer mt-auto"><div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2"><span class="footer-brand">Atelier Crumb Artisan Bakery</span><span class="text-muted small">Open Daily 8:00 AM &ndash; 6:00 PM &bull; Same-Day Pickup</span><div class="d-flex gap-3 small"><a href="index.html" class="footer-link">Menu</a><a href="login.html" class="footer-link">Login</a></div></div></footer>
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script><script src="assets/js/checkout.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script><script src="assets/js/admin-data.js"></script><script src="assets/js/checkout.js"></script>
 </body></html>

@@ -6,12 +6,12 @@
 function fetch_orders(PDO $pdo, string $where = '', array $params = []): array
 {
     $st = $pdo->prepare(
-        "SELECT o.order_id, o.order_no, o.order_notes, o.total_amount, o.order_status, o.created_at,
+        "SELECT o.order_id, o.order_no, o.order_type, o.order_notes, o.total_amount, o.order_status, o.created_at,
                 s.slot_date, s.start_time, s.end_time,
                 u.full_name, u.email,
                 COALESCE(p.payment_status, 'Pending') AS payment_status, p.payment_method
          FROM orders o
-         JOIN pickup_slots s ON s.slot_id = o.slot_id
+         LEFT JOIN pickup_slots s ON s.slot_id = o.slot_id
          JOIN users u        ON u.user_id = o.user_id
          LEFT JOIN payments p ON p.order_id = o.order_id
          $where
@@ -23,8 +23,9 @@ function fetch_orders(PDO $pdo, string $where = '', array $params = []): array
         $orders[(int) $r['order_id']] = [
             'no'         => $r['order_no'],
             'createdAt'  => iso_datetime($r['created_at']),
+            'orderType'  => $r['order_type'],
             'pickupDate' => $r['slot_date'],
-            'pickupSlot' => slot_label($r['start_time'], $r['end_time']),
+            'pickupSlot' => $r['start_time'] !== null ? slot_label($r['start_time'], $r['end_time']) : null,
             'customer'   => ['name' => $r['full_name'], 'email' => $r['email']],
             'notes'      => (string) $r['order_notes'],
             'items'      => [],

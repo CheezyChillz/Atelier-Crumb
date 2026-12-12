@@ -12,9 +12,17 @@
   const ORDER_KEY = 'crumb_last_order_v1';
   const SESSION_KEY = 'ac_session';
   const LEGACY_SESSION_KEY = 'crumb_session_v1';
+  const SLOT_CACHE_KEY = 'crumb_pickup_slots_v1';
+  const SLOT_CACHE_TTL_MS = 5 * 60 * 1000;
+  const SLOT_LABELS = window.AdminStore ? window.AdminStore.SLOTS : [
+    '9:00–10:00 AM', '10:00–11:00 AM', '11:00 AM–12:00 PM', '12:00–1:00 PM',
+    '2:00–3:00 PM', '3:00–4:00 PM', '4:00–5:00 PM', '5:00–6:00 PM'
+  ];
   const $ = (id) => document.getElementById(id);
   const money = (value) => 'RM ' + Number(value || 0).toFixed(2);
   const read = (storage, key) => { try { return JSON.parse(storage.getItem(key) || 'null'); } catch { return null; } };
+  const localRead = (key) => read(localStorage, key);
+  const localWrite = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage may be unavailable */ } };
   const cartRead = () => { const value = read(localStorage, CART_KEY); return Array.isArray(value) ? value : []; };
   const cartWrite = (items) => { localStorage.setItem(CART_KEY, JSON.stringify(items)); const badge = $('navCartCount'); if (badge) badge.textContent = items.reduce((sum, item) => sum + (Number(item.qty) || 0), 0); };
   const validItems = (items) => items.filter((item) => item && typeof item.name === 'string' && Number(item.price) >= 0 && Number(item.qty) > 0);
@@ -82,27 +90,196 @@
     const cartContent = $('cartContent');
     const empty = $('emptyState');
     const date = $('pickupDate');
+    const pickupSchedule = $('pickupSchedule');
+    const dineInNote = $('dineInNote');
+    const orderTypeInputs = Array.from(document.querySelectorAll('input[name="orderType"]'));
     let menuById = new Map();
     let today = '';
+    let orderType = 'Take-out';
+    let slotRequestId = 0;
+    let currentSlotData = null;
 
-    /* ---------- pick-up slots from the database ---------- */
-    async function loadSlots() {
+    function pickupAvailability() {
+      return window.AdminStore ? window.AdminStore.getPickupSlotAvailability() : {};
+    }
+
+    function setOrderType(value) {
+      orderType = value === 'Dine-in' ? 'Dine-in' : 'Take-out';
+      orderTypeInputs.forEach((input) => {
+        input.checked = input.value === orderType;
+        input.closest('.order-type-option').classList.toggle('is-selected', input.checked);
+      });
+      const dineIn = orderType === 'Dine-in';
+      pickupSchedule.classList.toggle('is-hidden', dineIn);
+      pickupSchedule.setAttribute('aria-hidden', String(dineIn));
+      pickupSchedule.inert = dineIn;
+      date.disabled = dineIn;
+      dineInNote.hidden = !dineIn;
+      $('summaryOrderType').textContent = orderType;
+      document.querySelectorAll('input[name="pickupSlot"]').forEach((input) => {
+        input.disabled = dineIn || input.dataset.available !== 'true';
+      });
+    }
+
+    function cachedSlotsFor(selectedDate) {
+      const cache = localRead(SLOT_CACHE_KEY);
+      const entry = cache && cache[selectedDate];
+      if (!entry || Number(entry.cachedAt) + SLOT_CACHE_TTL_MS < Date.now()) return null;
+      return entry;
+    }
+
+    function fallbackSlots() {
+      const configured = pickupAvailability();
+      return SLOT_LABELS.map((label) => ({
+        id: null,
+        label,
+        status: configured[label] === false ? 'Not available' : 'Available',
+        available: configured[label] !== false,
+        fallback: true
+      }));
+    }
+
+    function cacheSlots(selectedDate, response) {
+      const cache = localRead(SLOT_CACHE_KEY);
+      const next = cache && typeof cache === 'object' ? cache : {};
+      next[selectedDate] = {
+        cachedAt: Date.now(),
+        today: response.today,
+        lastDate: response.lastDate,
+        slots: response.slots
+      };
+      Object.keys(next).forEach((key) => {
+        if (Number(next[key].cachedAt) + SLOT_CACHE_TTL_MS < Date.now()) delete next[key];
+      });
+      localWrite(SLOT_CACHE_KEY, next);
+    }
+
+    function ensureSlotCards() {
       const box = $('pickupSlots');
-      if (!date.value) { box.innerHTML = ''; return; }
-      box.innerHTML = '<div class="col-12 small" style="color:var(--color-text-muted)">Loading slots...</div>';
-      const r = await api('slots.php?date=' + encodeURIComponent(date.value));
-      if (!r.ok) { box.innerHTML = `<div class="col-12 small text-danger">${escapeHtml(serverMsg(r))}</div>`; return; }
+      if (box.dataset.ready === 'true') return;
+      box.innerHTML = SLOT_LABELS.map((label) => `
+        <div class="col-6">
+          <label class="slot-option" data-slot-card>
+            <input type="radio" name="pickupSlot" data-label="${escapeHtml(label)}" disabled>
+            <span><span class="slot-label">${escapeHtml(label)}</span><small class="slot-status">Available</small></span>
+          </label>
+        </div>`).join('');
+      box.dataset.ready = 'true';
+    }
+
+    function renderSlots(slotData, loading) {
+      ensureSlotCards();
+      if (slotData) currentSlotData = slotData;
+      const box = $('pickupSlots');
+      const configured = pickupAvailability();
+      const byLabel = new Map((slotData || []).map((slot) => [slot.label, slot]));
+      const selectedLabel = box.querySelector('input[name="pickupSlot"]:checked')?.dataset.label;
+      let firstAvailable = null;
+      let availableCount = 0;
+
+      box.querySelectorAll('[data-slot-card]').forEach((card) => {
+        const input = card.querySelector('input');
+        const label = input.dataset.label;
+        const serverSlot = byLabel.get(label);
+        const serverStatus = serverSlot && (serverSlot.status || (serverSlot.available ? 'Available' : 'Not available'));
+        const available = serverSlot
+          ? serverStatus === 'Available' && serverSlot.available
+          : configured[label] !== false;
+        const ready = Boolean(serverSlot);
+        input.value = serverSlot && serverSlot.id != null ? serverSlot.id : label;
+        input.dataset.available = String(available);
+        input.dataset.ready = String(ready);
+        input.disabled = !ready || !available || orderType === 'Dine-in';
+        card.classList.toggle('opacity-50', !available);
+        card.classList.toggle('is-selected', input.checked);
+        card.classList.toggle('is-loading', loading && !ready);
+        card.querySelector('.slot-status').textContent = available ? 'Available' : 'Not available';
+        if (available && ready) {
+          availableCount += 1;
+          if (!firstAvailable) firstAvailable = label;
+        }
+      });
+
+      box.setAttribute('aria-busy', String(loading));
+      const selected = selectedLabel
+        ? Array.from(box.querySelectorAll('input[name="pickupSlot"]')).find((input) => input.dataset.label === selectedLabel)
+        : null;
+      if (selected && selected.dataset.ready === 'true' && selected.dataset.available === 'true' && orderType === 'Take-out') {
+        selected.checked = true;
+      } else {
+        const next = firstAvailable
+          ? Array.from(box.querySelectorAll('input[name="pickupSlot"]')).find((input) => input.dataset.label === firstAvailable)
+          : null;
+        if (next) next.checked = true;
+        else box.querySelectorAll('input[name="pickupSlot"]').forEach((input) => { input.checked = false; });
+      }
+      $('slotAvailabilityMessage').textContent = availableCount === 0 && !loading
+        ? 'No pickup slots are currently available. Try another date.'
+        : '';
+    }
+
+    function syncLocalAvailability(slotData) {
+      if (!window.AdminStore || !Array.isArray(slotData)) return;
+      const availability = {};
+      slotData.forEach((slot) => {
+        availability[slot.label] = slot.status === 'Available';
+      });
+      window.AdminStore.replacePickupSlotAvailability(availability);
+    }
+
+    async function loadSlots(initialRequest) {
+      const selectedDate = date.value;
+      if (!selectedDate) return;
+      const requestId = ++slotRequestId;
+      const cached = cachedSlotsFor(selectedDate);
+      currentSlotData = cached ? cached.slots : fallbackSlots();
+      $('slotAvailabilityMessage').textContent = '';
+      renderSlots(currentSlotData, true);
+      let r;
+      try {
+        r = initialRequest ? await initialRequest : await api('slots.php?date=' + encodeURIComponent(selectedDate));
+      } catch (error) {
+        r = { ok: false, status: 0, data: { msg: 'Using saved pickup slot availability.' } };
+      }
+      if (requestId !== slotRequestId) return;
+      if (!r.ok) {
+        renderSlots(cached ? cached.slots : fallbackSlots(), false);
+        $('slotAvailabilityMessage').textContent = cached
+          ? 'Showing saved availability. Refreshing it failed.'
+          : 'Using saved availability. Live slot data is temporarily unavailable.';
+        return;
+      }
       today = r.data.today;
       date.min = r.data.today;
       date.max = r.data.lastDate;
-      const firstOpen = r.data.slots.findIndex((sl) => sl.available);
-      box.innerHTML = r.data.slots.map((sl, index) => {
-        const note = sl.closed ? 'Closed' : sl.full ? 'Full' : `${sl.max - sl.booked} left`;
-        return `<div class="col-6"><label class="slot-option ${sl.available ? '' : 'opacity-50'}"><input type="radio" name="pickupSlot" value="${sl.id}" data-label="${escapeHtml(sl.label)}" ${index === firstOpen ? 'checked' : ''} ${sl.available ? '' : 'disabled'}><span>${escapeHtml(sl.label)}<br><small>${note}</small></span></label></div>`;
-      }).join('') || '<div class="col-12 small">No slots on this day.</div>';
-      if (firstOpen === -1) box.insertAdjacentHTML('beforeend', '<div class="col-12 small" style="color:var(--color-text-muted)">Every slot on this day is closed or full. Try another date.</div>');
+      if (r.data.date !== selectedDate) {
+        date.value = r.data.date;
+        if (requestId !== slotRequestId) return;
+      }
+      cacheSlots(r.data.date, r.data);
+      syncLocalAvailability(r.data.slots);
+      renderSlots(r.data.slots, false);
     }
-    date.addEventListener('change', loadSlots);
+    date.addEventListener('change', () => loadSlots());
+    orderTypeInputs.forEach((input) => input.addEventListener('change', () => {
+      setOrderType(input.value);
+      resetCheckoutArea();
+    }));
+    window.addEventListener('storage', (event) => {
+      if (event.key === 'ac_pickup_slot_availability' && date.value) {
+        renderSlots(currentSlotData, false);
+      }
+    });
+    $('pickupSlots').addEventListener('click', (event) => {
+      const card = event.target.closest('[data-slot-card]');
+      if (!card) return;
+      const input = card.querySelector('input');
+      if (!input || input.disabled) return;
+      input.checked = true;
+      $('pickupSlots').querySelectorAll('[data-slot-card]').forEach((item) => {
+        item.classList.toggle('is-selected', item === card);
+      });
+    });
 
     /* ---------- keep the cart in line with the real menu ---------- */
     async function syncCartWithMenu() {
@@ -167,18 +344,25 @@
         if (session) { setFeedback('Staff and admin accounts cannot place orders. Log in with a customer account.'); return; }
         location.href = 'login.html?next=checkout'; return;
       }
-      if (!date.value || (today && date.value < today)) { setFeedback('Choose a valid pickup date.'); date.focus(); return; }
-      const selected = document.querySelector('input[name="pickupSlot"]:checked');
-      if (!selected) { setFeedback('Choose an available pickup slot.'); return; }
+      let selected = null;
+      if (orderType === 'Take-out') {
+        if (!date.value || (today && date.value < today)) { setFeedback('Choose a valid pickup date.'); date.focus(); return; }
+        selected = document.querySelector('input[name="pickupSlot"]:checked');
+        if (!selected || pickupAvailability()[selected.dataset.label] === false) { setFeedback('Choose an available pickup slot.'); return; }
+      }
       $('cartFeedback').className = 'alert d-none';
       $('checkoutStep').classList.add('active');
       const notes = $('orderNotes').value.trim();
-      const prettyDate = new Date(date.value + 'T12:00:00').toLocaleDateString('en-MY', { weekday: 'short', day: 'numeric', month: 'short' });
+      const prettyDate = selected ? new Date(date.value + 'T12:00:00').toLocaleDateString('en-MY', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+      const scheduleSummary = orderType === 'Dine-in'
+        ? '<div class="small">Dine-in: <strong>Enjoy at the cafe</strong></div>'
+        : `<div class="small">Take-out pickup: <strong>${escapeHtml(prettyDate)}, ${escapeHtml(selected.dataset.label)}</strong></div>`;
       // FR-03.4: show the order summary for confirmation before payment.
       checkoutArea.innerHTML = `<div class="border rounded p-3 mb-3" style="border-color:var(--color-border)!important;background:var(--color-bg)">
           <strong>Confirm your order</strong>
           <ul class="small mb-2 mt-2 ps-3">${cart.map((it) => `<li>${Number(it.qty)} × ${escapeHtml(it.name)}</li>`).join('')}</ul>
-          <div class="small">Pick-up: <strong>${escapeHtml(prettyDate)}, ${escapeHtml(selected.dataset.label)}</strong></div>
+          <div class="small">Order type: <strong>${escapeHtml(orderType)}</strong></div>
+          ${scheduleSummary}
           ${notes ? `<div class="small">Notes: ${escapeHtml(notes)}</div>` : ''}
         </div>
         <fieldset class="mb-3"><legend class="form-label fw-semibold small mb-1">Payment method (demo)</legend>
@@ -191,9 +375,16 @@
         const btn = e.currentTarget;
         btn.disabled = true; btn.textContent = 'Processing payment...';
         const method = (document.querySelector('input[name="payMethod"]:checked') || {}).value || 'Card';
+        if (orderType === 'Take-out' && (!selected || pickupAvailability()[selected.dataset.label] === false)) {
+          setFeedback('That pickup slot is no longer available. Choose another slot.', 'alert-danger');
+          await loadSlots();
+          resetCheckoutArea();
+          return;
+        }
         const r = await api('checkout.php', {
           items: validItems(cartRead()).map((it) => ({ id: it.id, qty: Number(it.qty) })),
-          slotId: Number(selected.value),
+          orderType,
+          slotId: selected ? Number(selected.value) : null,
           notes,
           paymentMethod: method
         });
@@ -228,16 +419,19 @@
       if (event.key === SESSION_KEY || event.key === LEGACY_SESSION_KEY) syncNavbarAuthState();
     });
     $('checkoutButton').addEventListener('click', startCheckout);
+    setOrderType(orderType);
 
-    // Boot: today's date from the server (Malaysia time), then slots, cart and session.
+    // Render cached/local slots immediately, then refresh them from the server.
     render();
     (async () => {
+      const localToday = new Date();
+      const localDate = localToday.getFullYear() + '-' + String(localToday.getMonth() + 1).padStart(2, '0') + '-' + String(localToday.getDate()).padStart(2, '0');
+      date.value = localDate;
+      const initialSlots = loadSlots(api('slots.php'));
       const notes = await syncCartWithMenu();
       render();
       if (notes.length) setFeedback(notes.join(' '));
-      const first = await api('slots.php');
-      date.value = first.ok ? first.data.today : new Date().toISOString().slice(0, 10);
-      await loadSlots();
+      await initialSlots;
       verifySession();
     })();
   }
@@ -294,14 +488,15 @@
       const pickupDate = order.pickupDate
         ? new Date(String(order.pickupDate).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-MY', { day: 'numeric', month: 'long', year: 'numeric' })
         : 'Not scheduled';
-      const pickup = `${pickupDate}${order.pickupSlot ? ' · ' + escapeHtml(order.pickupSlot) : ''}`;
+      const orderType = order.orderType || 'Take-out';
+      const pickup = orderType === 'Dine-in' ? 'Enjoy at the cafe' : `${pickupDate}${order.pickupSlot ? ' · ' + escapeHtml(order.pickupSlot) : ''}`;
       const orderNo = order.no || order.number || '';
       container.innerHTML = `<article class="order-spotlight${status === 'Ready for Pick-up' ? ' is-ready' : ''}${cancelled ? ' is-cancelled' : ''}">
         <div class="order-spotlight-heading">
           <div><p class="order-spotlight-kicker">Fresh from our ovens</p><h2 class="brand-font">Your order, in the making</h2></div>
           <div class="order-live-controls"><span class="order-live"><i aria-hidden="true"></i>Live status</span><button class="btn btn-outline-brand btn-sm" type="button" data-receipt-refresh>Refresh</button></div>
         </div>
-        <div class="order-spotlight-meta"><span><small>Order</small><strong>#${escapeHtml(orderNo)}</strong></span><span><small>Scheduled pick-up</small><strong>${pickup}</strong></span></div>
+        <div class="order-spotlight-meta"><span><small>Order</small><strong>#${escapeHtml(orderNo)}</strong></span><span><small>Order type</small><strong>${escapeHtml(orderType)}</strong></span><span><small>${orderType === 'Dine-in' ? 'Service' : 'Scheduled pick-up'}</small><strong>${pickup}</strong></span></div>
         ${cancelled
           ? `<p class="order-cancel-notice"><span class="order-cancel-badge">Cancelled</span><span>This order was cancelled and is no longer being prepared. Please contact the bakery if you need help.</span></p>`
           : `<ol class="order-stepper" aria-label="Order progress">${steps}</ol>`}
@@ -325,7 +520,11 @@
       const orderNo = order.no || order.number;
       $('receiptNumber').textContent = '#' + orderNo;
       $('receiptDate').textContent = order.createdAt ? new Date(order.createdAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—';
-      $('receiptPickup').textContent = (order.pickupDate ? new Date(String(order.pickupDate).slice(0, 10) + 'T12:00:00').toLocaleDateString(undefined, { dateStyle: 'medium' }) : 'Not scheduled') + (order.pickupSlot ? ' · ' + order.pickupSlot : '');
+      const orderType = order.orderType || 'Take-out';
+      $('receiptOrderType').textContent = orderType;
+      $('receiptPickup').textContent = orderType === 'Dine-in'
+        ? 'Enjoy at the cafe'
+        : (order.pickupDate ? new Date(String(order.pickupDate).slice(0, 10) + 'T12:00:00').toLocaleDateString(undefined, { dateStyle: 'medium' }) : 'Not scheduled') + (order.pickupSlot ? ' · ' + order.pickupSlot : '');
       $('receiptPayment').textContent = (order.payment || '—') + (order.paymentMethod ? ' · ' + order.paymentMethod + ' (demo)' : '');
       target.innerHTML = order.items.map((item) => `<div class="d-flex justify-content-between gap-3 py-2"><span>${escapeHtml(item.name)} <span class="small" style="color:var(--color-text-muted)">× ${Number(item.qty)}</span></span><strong>${money(item.price * item.qty)}</strong></div>`).join('');
       $('receiptSubtotal').textContent = money(order.total); $('receiptTotal').textContent = money(order.total);

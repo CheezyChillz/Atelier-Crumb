@@ -20,7 +20,7 @@ if (method() === 'GET') {
     $isDate = fn ($d) => (bool) preg_match('/^\d{4}-\d{2}-\d{2}$/', $d);
     if ($from !== '' || $to !== '') {
         if (!$isDate($from) || !$isDate($to)) fail('Use dates like 2026-12-01.');
-        $orders = fetch_orders($pdo, 'WHERE s.slot_date BETWEEN ? AND ?', [$from, $to]);
+        $orders = fetch_orders($pdo, 'WHERE COALESCE(s.slot_date, DATE(o.created_at)) BETWEEN ? AND ?', [$from, $to]);
     } else {
         $orders = fetch_orders($pdo);
     }

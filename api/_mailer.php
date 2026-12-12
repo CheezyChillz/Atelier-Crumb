@@ -47,11 +47,11 @@ function send_mail(string $toEmail, string $toName, string $subject, string $htm
 /** @param string $type 'Order Confirmation' or 'Ready for Pick-up' */
 function send_order_email(PDO $pdo, int $orderId, string $type): array
 {
-    $st = $pdo->prepare('SELECT o.order_id, o.order_no, o.total_amount, u.full_name, u.email,
+    $st = $pdo->prepare('SELECT o.order_id, o.order_no, o.order_type, o.total_amount, u.full_name, u.email,
                                 s.slot_date, s.start_time, s.end_time
                          FROM orders o
                          JOIN users u        ON u.user_id = o.user_id
-                         JOIN pickup_slots s ON s.slot_id = o.slot_id
+                     LEFT JOIN pickup_slots s ON s.slot_id = o.slot_id
                          WHERE o.order_id = ?');
     $st->execute([$orderId]);
     $o = $st->fetch();
@@ -68,7 +68,9 @@ function send_order_email(PDO $pdo, int $orderId, string $type): array
         $items->execute([$orderId]);
 
         $h    = fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
-        $slot = date('j M Y', strtotime($o['slot_date'])) . ', ' . slot_label($o['start_time'], $o['end_time']);
+        $slot = $o['order_type'] === 'Dine-in'
+            ? 'Dine-in'
+            : date('j M Y', strtotime($o['slot_date'])) . ', ' . slot_label($o['start_time'], $o['end_time']);
         $rows = '';
         foreach ($items as $it) {
             $rows .= '<tr><td>' . $h($it['quantity']) . ' × ' . $h($it['item_name']) . '</td>'
@@ -86,7 +88,7 @@ function send_order_email(PDO $pdo, int $orderId, string $type): array
         $body = '<div style="font-family:Arial,sans-serif;color:#2C241E;max-width:520px">'
               . '<h2 style="color:#8B4513;margin-bottom:4px">Atelier Crumb</h2>'
               . '<p>Hi ' . $h($o['full_name']) . ',</p><p>' . $intro . '</p>'
-              . '<p><strong>Order:</strong> #' . $h($o['order_no']) . '<br><strong>Pick-up:</strong> ' . $h($slot) . '</p>'
+              . '<p><strong>Order:</strong> #' . $h($o['order_no']) . '<br><strong>Order type:</strong> ' . $h($o['order_type']) . '<br><strong>' . ($o['order_type'] === 'Dine-in' ? 'Service' : 'Pick-up') . ':</strong> ' . $h($slot) . '</p>'
               . '<table width="100%" cellpadding="4" style="border-collapse:collapse">' . $rows
               . '<tr><td><strong>Total</strong></td><td align="right"><strong>RM ' . number_format((float) $o['total_amount'], 2) . '</strong></td></tr>'
               . '</table><p><a href="' . $h(site_url() . 'receipt.html?order=' . rawurlencode($o['order_no'])) . '" style="color:#8B4513">View your order status</a></p>'
