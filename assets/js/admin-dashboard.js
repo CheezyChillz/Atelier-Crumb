@@ -173,8 +173,10 @@
     const date = $('bakeDate').value;
     const slot = $('bakeSlot').value;
     const menu = S.getMenu();
-    const dayOrders = S.getOrders().filter((o) => o.pickupDate === date && o.status !== 'Cancelled');
-    const orders = slot === 'all' ? dayOrders : dayOrders.filter((o) => o.pickupSlot === slot);
+    const dayOrders = S.getOrders().filter((o) => orderDay(o) === date && o.status !== 'Cancelled');
+    const orders = slot === 'all' ? dayOrders
+      : slot === 'Dine-in' ? dayOrders.filter((o) => o.orderType === 'Dine-in')
+      : dayOrders.filter((o) => o.orderType !== 'Dine-in' && o.pickupSlot === slot);
 
     const totals = new Map();
     orders.forEach((o) => o.items.forEach((it) => {
@@ -200,7 +202,7 @@
 
     // Orders per slot ("General Stats" progress bars in the w3 template)
     $('slotBars').innerHTML = S.SLOTS.map((sl) => {
-      const n = dayOrders.filter((o) => o.pickupSlot === sl).length;
+      const n = dayOrders.filter((o) => o.orderType !== 'Dine-in' && o.pickupSlot === sl).length;
       const pct = Math.min(100, Math.round((n / SLOT_CAPACITY) * 100));
       const full = n >= SLOT_CAPACITY;
       return `<div class="slot-bar${sl === slot ? ' is-selected' : ''}">
@@ -214,7 +216,8 @@
 
   function bindBaking() {
     $('bakeDate').value = todayIso();
-    $('bakeSlot').innerHTML = '<option value="all">All slots</option>' + S.SLOTS.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+    $('bakeSlot').innerHTML = '<option value="all">All slots</option>' + S.SLOTS.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join('')
+      + '<option value="Dine-in">Dine-in orders</option>';
     $('bakeDate').addEventListener('change', renderBaking);
     $('bakeSlot').addEventListener('change', renderBaking);
     $('printBaking').addEventListener('click', () => printSection('print-baking'));

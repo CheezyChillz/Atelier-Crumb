@@ -21,6 +21,7 @@ DROP TABLE IF EXISTS email_notifications;
 DROP TABLE IF EXISTS payments;
 DROP TABLE IF EXISTS order_items;
 DROP TABLE IF EXISTS orders;
+DROP TABLE IF EXISTS pickup_slot_settings;
 DROP TABLE IF EXISTS pickup_slots;
 DROP TABLE IF EXISTS menu_items;
 DROP TABLE IF EXISTS categories;

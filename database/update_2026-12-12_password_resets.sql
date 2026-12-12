@@ -1,6 +1,4 @@
--- Run this ONCE in phpMyAdmin on a database that was imported before 12 Dec 2026
 -- (adds the table for "Forgot password" without wiping any data).
-
 -- ---------------------------------------------------------------------
 -- PASSWORD_RESET   (USER 1 --- 0..* PASSWORD_RESET)  - FR-02.8
 -- Only a SHA-256 hash of the emailed token is stored; links expire after 30 minutes.

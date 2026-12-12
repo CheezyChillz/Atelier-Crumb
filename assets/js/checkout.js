@@ -193,7 +193,10 @@
         card.classList.toggle('opacity-50', !available);
         card.classList.toggle('is-selected', input.checked);
         card.classList.toggle('is-loading', loading && !ready);
-        card.querySelector('.slot-status').textContent = available ? 'Available' : 'Not available';
+        let note = available ? 'Available' : 'Not available';
+        if (serverSlot && serverStatus === 'Available' && !available) note = serverSlot.closed ? 'Closed' : serverSlot.full ? 'Full' : note;
+        else if (serverSlot && available && Number.isFinite(serverSlot.max)) note = (serverSlot.max - serverSlot.booked) + ' left';
+        card.querySelector('.slot-status').textContent = note;
         if (available && ready) {
           availableCount += 1;
           if (!firstAvailable) firstAvailable = label;

@@ -51,7 +51,7 @@ try {
         // Lock the slot so two checkouts cannot both take its last place.
         $st = $pdo->prepare(
             'SELECT s.slot_id, s.slot_date, s.start_time, s.end_time, s.max_orders,
-                    COALESCE(ps.availability, "Available") AS availability
+                    COALESCE(ps.availability, \'Available\') AS availability
              FROM pickup_slots s
              LEFT JOIN pickup_slot_settings ps ON ps.start_time = s.start_time
              WHERE s.slot_id = ? FOR UPDATE'

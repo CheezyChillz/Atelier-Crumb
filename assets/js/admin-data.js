@@ -80,14 +80,19 @@
     return next;
   }
 
+  /* Saves on the server first; the browser copy only changes once the server agreed,
+     so a failed save never leaves the switch showing the wrong state. */
   async function savePickupSlotAvailability(slot, available) {
-    const availability = setPickupSlotAvailability(slot, available);
+    if (!SLOTS.includes(slot) || typeof available !== 'boolean') {
+      throw new Error('Choose a valid pickup slot and availability.');
+    }
+    const next = { ...getPickupSlotAvailability(), [slot]: available };
     const payload = Object.fromEntries(SLOTS.map((label) => [
       label,
-      availability[label] ? 'Available' : 'Not available'
+      next[label] ? 'Available' : 'Not available'
     ]));
     await api('slots.php', { action: 'availability', availability: payload });
-    return availability;
+    return replacePickupSlotAvailability(next);
   }
 
   const pad = (n) => String(n).padStart(2, '0');
